@@ -2,7 +2,8 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { CATEGORY_LABELS, filterSites, timeLeft, hasLongRunway, type Site, type SiteCategory } from "@intrades/shared";
+import { CATEGORY_LABELS, JOB_TAGS, filterSites, timeLeft, hasLongRunway, type Site, type SiteCategory } from "@intrades/shared";
+import { TradePicker } from "@/components/TradePicker";
 import { NavBar } from "@/components/NavBar";
 import { RequireAccount } from "@/components/RequireAccount";
 import { SiteDetail } from "@/components/SiteDetail";
@@ -27,6 +28,9 @@ function Finder() {
   const [postcode, setPostcode] = useState(s.profile?.postcode ?? "");
   const [cats, setCats] = useState<SiteCategory[]>([]);
   const [longOnly, setLongOnly] = useState(false);
+  const [trades, setTrades] = useState<string[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
+  const [panel, setPanel] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -38,8 +42,8 @@ function Finder() {
 
   const live = useMemo(() => all.filter((x) => timeLeft(x).status !== "finished"), [all]);
   const results = useMemo(
-    () => filterSites(live, { centre: place, radiusMiles: place ? radius : null, categories: cats, longRunwayOnly: premium && longOnly }),
-    [live, place, radius, cats, longOnly, premium],
+    () => filterSites(live, { centre: place, radiusMiles: place ? radius : null, categories: cats, longRunwayOnly: premium && longOnly, trades, tags }),
+    [live, place, radius, cats, longOnly, premium, trades, tags],
   );
   const longCount = useMemo(() => live.filter((x) => hasLongRunway(x)).length, [live]);
   const current = results.find((x) => x.id === selected) ?? null;
@@ -64,6 +68,10 @@ function Finder() {
           <button className="btn-ghost" type="button" onClick={() => { setPlace(null); setSelected(null); }}>🇬🇧 All UK</button>
         </form>
         <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 pb-1 md:mx-0 md:flex-wrap md:px-0 [&>*]:shrink-0">
+          <button type="button" onClick={() => setPanel(true)}
+            className={`chip text-xs font-semibold ${trades.length + tags.length ? "border-amber-500 bg-amber-400 text-slate-900" : "border-slate-900 bg-white"}`}>
+            🛠 Trades{trades.length + tags.length ? ` (${trades.length + tags.length})` : " and job types"}
+          </button>
           {(Object.keys(CATEGORY_LABELS) as SiteCategory[]).map((c) => {
             const on = cats.includes(c);
             return <button key={c} type="button" onClick={() => setCats(on ? cats.filter((x) => x !== c) : [...cats, c])}
@@ -81,6 +89,40 @@ function Finder() {
           {loadError || msg || (all.length === 0 ? "Loading sites…" : <><b>{results.length.toLocaleString("en-GB")}</b> active sites {place ? (radius != null ? `within ${radius} miles of ${place.label}` : `sorted by distance from ${place.label}`) : "across the UK"}</>)}
         </p>
       </div>
+
+      {panel && (
+        <div className="fixed inset-0 z-40 flex justify-end bg-black/40" onClick={() => setPanel(false)}>
+          <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-slate-200 p-4">
+              <h2 className="text-lg font-bold">Filter by trade</h2>
+              <button className="text-2xl leading-none text-slate-400" aria-label="Close" onClick={() => setPanel(false)}>×</button>
+            </div>
+            <div className="flex-1 space-y-5 overflow-y-auto p-4">
+              {!!s.profile?.trades.length && (
+                <button type="button" className="btn-ghost w-full text-sm" onClick={() => setTrades([...new Set([...trades, ...s.profile!.trades])])}>
+                  ⭐ Use my trades ({s.profile.trades.length})
+                </button>
+              )}
+              <TradePicker value={trades} onChange={setTrades} />
+              <section>
+                <h3 className="mb-2 text-sm font-semibold">Job type</h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {JOB_TAGS.map(({ tag }) => {
+                    const on = tags.includes(tag);
+                    return <button key={tag} type="button" onClick={() => setTags(on ? tags.filter((x) => x !== tag) : [...tags, tag])}
+                      className={`chip text-xs ${on ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300"}`}>{tag}</button>;
+                  })}
+                </div>
+              </section>
+              <p className="text-xs text-slate-500">Public notices rarely list trades, so we match sites from their project type and the work described. Once contractors list their sites on Intrades, each site will show its exact trades.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 border-t border-slate-200 p-3">
+              <button className="btn-ghost" onClick={() => { setTrades([]); setTags([]); }}>Clear</button>
+              <button className="btn-brand" onClick={() => setPanel(false)}>Show {results.length.toLocaleString("en-GB")} sites</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="relative flex min-h-0 flex-1">
         <aside className={`${view === "list" ? "flex" : "hidden"} w-full flex-col overflow-y-auto border-r border-slate-200 bg-white md:flex md:w-[380px]`}>

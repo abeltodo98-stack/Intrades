@@ -33,28 +33,7 @@ export const CATEGORY_LABELS: Record<SiteCategory, string> = {
   other: "Other construction",
 };
 
-export const TRADES = [
-  "Labourer",
-  "Bricklayer",
-  "Carpenter / Joiner",
-  "Dryliner",
-  "Plasterer",
-  "Electrician",
-  "Plumber",
-  "Heating engineer",
-  "Painter and decorator",
-  "Scaffolder",
-  "Groundworker",
-  "Plant operator",
-  "Steel fixer",
-  "Roofer",
-  "Tiler",
-  "Glazier",
-  "Traffic marshal",
-  "Site cleaner",
-  "Site manager",
-  "Supervisor",
-] as const;
+export { ALL_TRADES as TRADES } from "./trades.ts";
 
 export const CSCS_CARD_TYPES = [
   "Green (Labourer)",

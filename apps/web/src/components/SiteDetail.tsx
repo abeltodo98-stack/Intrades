@@ -1,17 +1,19 @@
 "use client";
 import Link from "next/link";
-import { CATEGORY_LABELS, formatDate, timeLeft, describeDuration, hasLongRunway, type Site } from "@intrades/shared";
+import { CATEGORY_LABELS, formatDate, timeLeft, describeDuration, hasLongRunway, likelyTrades, siteTags, type Site } from "@intrades/shared";
 import { useDemo, update, isPremium } from "@/lib/store";
 import { CATEGORY_COLOURS } from "./SitesMap";
 import { SitePhoto } from "./SitePhoto";
 
-const PACKAGES = ["Groundworks", "Scaffolding", "Brickwork", "Drylining", "Electrical (M&E)", "Plumbing (M&E)", "Painting and decorating", "Site cleaning"];
 
 export function SiteDetail({ site, distance, onClose }: { site: Site; distance: number | null; onClose: () => void }) {
   const s = useDemo();
   const t = timeLeft(site);
   const elapsed = t.totalDays ? Math.min(1, Math.max(0, (t.totalDays - t.daysLeft) / t.totalDays)) : 0;
   const notified = s.savedSites.includes(site.id);
+  const trades = likelyTrades(site);
+  const tags = siteTags(site);
+  const mine = new Set(s.profile?.trades ?? []);
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-4">
@@ -39,6 +41,9 @@ export function SiteDetail({ site, distance, onClose }: { site: Site; distance: 
           <p className="mt-1 text-sm text-slate-400">Total duration {describeDuration(t.totalDays)}</p>
         </section>
 
+        {tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">{tags.map((t) => <span key={t} className="chip border-slate-900 bg-slate-900 text-xs text-white">{t}</span>)}</div>
+        )}
         <section>
           <h3 className="text-sm font-semibold text-slate-500">What’s being built</h3>
           <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed">{site.description || "No description published."}</p>
@@ -52,15 +57,15 @@ export function SiteDetail({ site, distance, onClose }: { site: Site; distance: 
         </dl>
 
         <section>
-          <h3 className="text-sm font-semibold text-slate-500">Trades on this site</h3>
-          <p className="mb-2 text-xs text-slate-500">None of the contractors here are on Intrades yet, so these are frozen. Tap Notify me and we’ll tell you when one joins.</p>
-          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
-            {PACKAGES.map((p) => (
-              <li key={p} className="flex items-center justify-between px-3 py-2 text-sm text-slate-400">
-                <span>❄ {p}</span><span className="text-xs">Not on Intrades yet</span>
-              </li>
+          <h3 className="text-sm font-semibold text-slate-500">Trades likely needed</h3>
+          <p className="mb-2 text-xs text-slate-500">Matched from the project type and the work described. No contractor here is on Intrades yet, so these are frozen. Tap Notify me and we’ll tell you when one joins.</p>
+          <div className="flex flex-wrap gap-1.5">
+            {trades.map((t) => (
+              <span key={t} className={`chip text-xs ${mine.has(t) ? "border-amber-400 bg-amber-50 font-semibold text-amber-900" : "border-slate-200 text-slate-400"}`}>
+                ❄ {t}{mine.has(t) ? " · your trade" : ""}
+              </span>
             ))}
-          </ul>
+          </div>
         </section>
 
         <p className="text-xs text-slate-500">

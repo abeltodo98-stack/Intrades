@@ -29,7 +29,7 @@ function categorise(codes) {
   return "other";
 }
 
-const NOT_A_SITE = /framework|dynamic purchasing|\bdps\b|call[- ]off|term contract|reactive|responsive repairs|consultan|design services|approved list|select list|term maintenance|maintenance contract|joint venture|leasing|bulk sampling|surveys?\b|strategy|action plan|adaptation plan|design support|feasibility|inspection/i;
+const NOT_A_SITE = /framework|dynamic purchasing|\bdps\b|call[- ]off|term contract|reactive|responsive repairs|consultan|design services|approved list|select list|term maintenance|maintenance contract|joint venture|leasing|bulk sampling|surveys?\b|strategy|action plan|adaptation plan|design support|feasibility|inspection|legionella|water hygiene|gigabit|supplier contract|subsidy|cleaning services/i;
 
 async function fetchWindow(from, to) {
   const body = {

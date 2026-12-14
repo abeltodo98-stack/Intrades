@@ -47,3 +47,28 @@ test("filterSites applies radius and sorts by distance", () => {
   assert.deepEqual(r.map((s) => s.id), ["near"]);
   assert.equal(filterSites(sites, { centre: { lat: 51.5074, lng: -0.1278 }, radiusMiles: null }, now)[0].id, "near");
 });
+
+import { likelyTrades, siteTags, ALL_TRADES, TRADE_GROUPS } from "./trades.ts";
+
+test("every trade appears once", () => {
+  assert.equal(new Set(ALL_TRADES).size, ALL_TRADES.length);
+  assert.ok(TRADE_GROUPS.length >= 8);
+});
+
+test("likelyTrades uses type and keywords, and every suggestion is a listed trade", () => {
+  const t = likelyTrades({ category: "refurbishment", name: "Tower block cladding and fire door replacement", description: "" });
+  for (const x of ["Cladder", "Fire door installer", "Dryliner"]) assert.ok(t.includes(x), x);
+  for (const x of t) assert.ok(ALL_TRADES.includes(x), `${x} missing from TRADE_GROUPS`);
+  assert.ok(likelyTrades({ category: "roads", name: "A6 resurfacing", description: "" }).includes("Traffic marshal"));
+});
+
+test("siteTags", () => {
+  assert.deepEqual(siteTags({ name: "Primary school roof replacement", description: "" }).sort(), ["Refurbishment", "Roofing", "Schools and education"]);
+});
+
+test("filterSites by trade", () => {
+  const base = { id: "a", description: "", client: "", contractor: "", postcode: "", region: "", lat: 51, lng: 0, startDate: "2026-01-01", endDate: "2027-12-01", valueGbp: null, source: "contracts-finder" as const, sourceUrl: "" };
+  const sites = [{ ...base, id: "roof", name: "Roof works", category: "refurbishment" as const }, { ...base, id: "road", name: "A1 resurfacing", category: "roads" as const }];
+  assert.deepEqual(filterSites(sites, { trades: ["Roofer"] }, now).map((s) => s.id), ["roof"]);
+  assert.deepEqual(filterSites(sites, { trades: ["Traffic marshal"] }, now).map((s) => s.id), ["road"]);
+});

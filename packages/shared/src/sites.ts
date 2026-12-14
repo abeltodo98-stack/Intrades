@@ -1,4 +1,5 @@
 import type { Site, SiteCategory } from "./types.ts";
+import { likelyTrades, siteTags } from "./trades.ts";
 
 const DAY = 86_400_000;
 
@@ -70,6 +71,8 @@ export interface SiteFilters {
   radiusMiles?: number | null; // null = browse all
   categories?: SiteCategory[];
   longRunwayOnly?: boolean;
+  trades?: string[]; // site must likely need at least one
+  tags?: string[]; // site must have at least one
   search?: string;
 }
 
@@ -79,6 +82,8 @@ export function filterSites(sites: Site[], f: SiteFilters, now: Date = new Date(
   for (const s of sites) {
     if (f.categories?.length && !f.categories.includes(s.category)) continue;
     if (f.longRunwayOnly && !hasLongRunway(s, now)) continue;
+    if (f.trades?.length) { const need = likelyTrades(s); if (!f.trades.some((t) => need.includes(t))) continue; }
+    if (f.tags?.length) { const tags = siteTags(s); if (!f.tags.some((t) => tags.includes(t))) continue; }
     if (q && !`${s.name} ${s.description} ${s.client} ${s.contractor} ${s.postcode}`.toLowerCase().includes(q)) continue;
     const distance = f.centre ? distanceMiles(f.centre, s) : null;
     if (f.centre && f.radiusMiles != null && distance! > f.radiusMiles) continue;

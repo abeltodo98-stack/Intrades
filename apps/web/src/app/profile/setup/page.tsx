@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { TRADES, CSCS_CARD_TYPES, IPAF_CATEGORIES } from "@intrades/shared";
+import { CSCS_CARD_TYPES, IPAF_CATEGORIES } from "@intrades/shared";
+import { TradePicker } from "@/components/TradePicker";
 import { RequireAccount } from "@/components/RequireAccount";
 import { PhotoInput } from "@/components/PhotoInput";
 import { Logo } from "@/components/Logo";
@@ -50,13 +51,8 @@ function Setup() {
 
         {step === 1 && (
           <div className="grid gap-4">
-            <div className="flex flex-wrap gap-2">
-              {TRADES.map((t) => {
-                const on = p.trades.includes(t);
-                return <button key={t} type="button" onClick={() => set({ trades: on ? p.trades.filter((x) => x !== t) : [...p.trades, t] })}
-                  className={`chip ${on ? "border-amber-500 bg-amber-100 font-semibold" : "border-slate-300 bg-white"}`}>{t}</button>;
-              })}
-            </div>
+            <p className="text-sm text-slate-600">Pick every trade you can work in. Firms search by these.</p>
+            <TradePicker value={p.trades} onChange={(trades) => set({ trades })} />
             <div className="max-w-40"><label className="label" htmlFor="yrs">Years in construction</label>
               <input id="yrs" className="input" type="number" min={0} max={60} value={p.yearsExperience ?? ""} onChange={(e) => set({ yearsExperience: e.target.value ? Number(e.target.value) : null })} /></div>
           </div>
