@@ -34,7 +34,7 @@ Set `DEMO_PASSWORD` in the hosting environment (Vercel: Settings > Environment V
 
 Each site panel shows two things:
 
-1. **An illustrative photo** for its project type, labelled as such and credited, from the official [Unsplash API](https://unsplash.com/developers) (free licence, commercial use allowed). Set `UNSPLASH_ACCESS_KEY` (server-side). Results are cached for a day per project type, well inside the free 50 requests an hour.
+1. **An illustrative photo** for its project type, labelled as such and credited: a fixed, hand-checked set of wide whole-site photos from [Unsplash](https://unsplash.com) (free licence, commercial use allowed), listed in `apps/web/src/lib/stockPhotos.ts`. No API key or live search is needed; to swap a photo, edit that file.
 2. **The real location**: with `NEXT_PUBLIC_GOOGLE_MAPS_KEY` set, an interactive 360° Google Street View (Maps Embed API, no usage charge); without it, a button that opens Street View in Google Maps.
 
 Street imagery is often a few years old, so it can show the plot before building started.
