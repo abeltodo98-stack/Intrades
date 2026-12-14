@@ -32,13 +32,10 @@ Set `DEMO_PASSWORD` in the hosting environment (Vercel: Settings > Environment V
 
 ## Site photos
 
-Each site shows a street-level photo, depending on which key is set in the hosting environment:
+Each site panel shows two things:
 
-| Variable | Shows | Cost |
-| --- | --- | --- |
-| `NEXT_PUBLIC_GOOGLE_MAPS_KEY` | Interactive 360° Street View (Maps Embed API) | Free, unlimited; needs a Google Cloud key |
-| `NEXT_PUBLIC_MAPILLARY_TOKEN` | Newest Mapillary photo within about 150 m, panoramas first | Free |
-| neither | A button that opens Google Street View at the pin | Free |
+1. **An illustrative photo** for its project type, labelled as such and credited, from the official [Unsplash API](https://unsplash.com/developers) (free licence, commercial use allowed). Set `UNSPLASH_ACCESS_KEY` (server-side). Results are cached for a day per project type, well inside the free 50 requests an hour.
+2. **The real location**: with `NEXT_PUBLIC_GOOGLE_MAPS_KEY` set, an interactive 360° Google Street View (Maps Embed API, no usage charge); without it, a button that opens Street View in Google Maps.
 
 Street imagery is often a few years old, so it can show the plot before building started.
 

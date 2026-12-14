@@ -1,85 +1,76 @@
 "use client";
 import { useEffect, useState } from "react";
+import type { SiteCategory } from "@intrades/shared";
+import type { StockPhoto } from "@/app/api/site-photos/route";
 
-// Street-level photo of a site.
-// 1. Google Maps Embed API (interactive 360° Street View, no usage charge) when NEXT_PUBLIC_GOOGLE_MAPS_KEY is set.
-// 2. Otherwise Mapillary's free street-level photos when NEXT_PUBLIC_MAPILLARY_TOKEN is set.
-// 3. Otherwise a button that opens Google Street View at the pin.
+// Top of the site panel:
+// 1. An illustrative stock photo for the project type (Unsplash, free licence), clearly labelled.
+// 2. The real location: an interactive 360° Google Street View when NEXT_PUBLIC_GOOGLE_MAPS_KEY is set
+//    (Maps Embed API, no usage charge), otherwise a button that opens Street View in Google Maps.
 const GOOGLE_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY;
-const MAPILLARY_TOKEN = process.env.NEXT_PUBLIC_MAPILLARY_TOKEN;
+const UNSPLASH_HOME = "https://unsplash.com/?utm_source=intrades&utm_medium=referral";
 
-interface MlyImage { id: string; thumb_2048_url: string; captured_at: number; is_pano: boolean }
+const cache = new Map<SiteCategory, Promise<StockPhoto[]>>();
+function photosFor(category: SiteCategory) {
+  if (!cache.has(category)) {
+    cache.set(category, fetch(`/api/site-photos?category=${category}`).then((r) => r.json()).then((d) => d.photos ?? []).catch(() => []));
+  }
+  return cache.get(category)!;
+}
+
+/** Same site, same photo every time; neighbouring sites get different ones. */
+function pick<T>(list: T[], seed: string): T | null {
+  if (!list.length) return null;
+  let h = 0;
+  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return list[h % list.length];
+}
 
 export function streetViewUrl(lat: number, lng: number) {
   return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
 }
 
-export function SitePhoto({ lat, lng, name }: { lat: number; lng: number; name: string }) {
-  if (GOOGLE_KEY) {
-    return (
-      <figure className="overflow-hidden rounded-xl bg-slate-200">
-        <iframe
-          title={`Street View near ${name}`}
-          className="aspect-[2/1] w-full"
-          loading="lazy"
-          allowFullScreen
-          referrerPolicy="no-referrer-when-downgrade"
-          src={`https://www.google.com/maps/embed/v1/streetview?key=${GOOGLE_KEY}&location=${lat},${lng}&fov=100`}
-        />
-        <Caption lat={lat} lng={lng} text="Street View near the pin · drag to look around" />
-      </figure>
-    );
-  }
-  if (MAPILLARY_TOKEN) return <MapillaryPhoto lat={lat} lng={lng} name={name} />;
-  return <Placeholder lat={lat} lng={lng} />;
-}
-
-function MapillaryPhoto({ lat, lng, name }: { lat: number; lng: number; name: string }) {
-  const [state, setState] = useState<{ img: MlyImage | null; loading: boolean }>({ img: null, loading: true });
+export function SitePhoto({ siteId, category, lat, lng, name }: { siteId: string; category: SiteCategory; lat: number; lng: number; name: string }) {
+  const [photo, setPhoto] = useState<StockPhoto | null | undefined>(undefined);
+  const [show360, setShow360] = useState(false);
   useEffect(() => {
     let alive = true;
-    const d = 0.0018; // about 150-200 m around the pin
-    const url = `https://graph.mapillary.com/images?access_token=${MAPILLARY_TOKEN}&fields=id,thumb_2048_url,captured_at,is_pano&bbox=${lng - d},${lat - d},${lng + d},${lat + d}&limit=50`;
-    fetch(url)
-      .then((r) => (r.ok ? r.json() : { data: [] }))
-      .then(({ data }: { data: MlyImage[] }) => {
-        // Prefer panoramas, then the newest photo.
-        const best = [...(data ?? [])].sort((a, b) => Number(b.is_pano) - Number(a.is_pano) || b.captured_at - a.captured_at)[0] ?? null;
-        if (alive) setState({ img: best, loading: false });
-      })
-      .catch(() => alive && setState({ img: null, loading: false }));
+    photosFor(category).then((list) => alive && setPhoto(pick(list, siteId)));
     return () => { alive = false; };
-  }, [lat, lng]);
+  }, [category, siteId]);
 
-  if (state.loading) return <div className="aspect-[2/1] w-full animate-pulse rounded-xl bg-slate-200" />;
-  if (!state.img) return <Placeholder lat={lat} lng={lng} />;
-  const taken = new Date(state.img.captured_at).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
   return (
-    <figure className="overflow-hidden rounded-xl bg-slate-200">
-      <a href={`https://www.mapillary.com/app/?pKey=${state.img.id}`} target="_blank" rel="noreferrer">
-        <img src={state.img.thumb_2048_url} alt={`Street photo near ${name}`} className="aspect-[2/1] w-full object-cover" />
-      </a>
-      <Caption lat={lat} lng={lng} text={`${state.img.is_pano ? "360° photo" : "Photo"} taken ${taken} · © Mapillary contributors`} />
-    </figure>
-  );
-}
-
-function Caption({ lat, lng, text }: { lat: number; lng: number; text: string }) {
-  return (
-    <figcaption className="flex items-center justify-between gap-2 bg-white px-3 py-1.5 text-xs text-slate-500">
-      <span>{text}</span>
-      <a className="shrink-0 font-semibold text-slate-700 underline" href={streetViewUrl(lat, lng)} target="_blank" rel="noreferrer">Street View ↗</a>
-    </figcaption>
-  );
-}
-
-function Placeholder({ lat, lng }: { lat: number; lng: number }) {
-  return (
-    <a href={streetViewUrl(lat, lng)} target="_blank" rel="noreferrer"
-      className="flex aspect-[2/1] w-full flex-col items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-slate-700 to-slate-900 text-white">
-      <span className="text-3xl">🏗️</span>
-      <span className="font-semibold">See the site in Street View ↗</span>
-      <span className="text-xs text-slate-300">Opens Google Maps at the pin</span>
-    </a>
+    <div className="space-y-2">
+      {show360 && GOOGLE_KEY ? (
+        <figure className="overflow-hidden rounded-xl bg-slate-200">
+          <iframe title={`Street View near ${name}`} className="aspect-[2/1] w-full" loading="lazy" allowFullScreen
+            referrerPolicy="no-referrer-when-downgrade"
+            src={`https://www.google.com/maps/embed/v1/streetview?key=${GOOGLE_KEY}&location=${lat},${lng}&fov=100`} />
+          <figcaption className="bg-white px-3 py-1.5 text-xs text-slate-500">Google Street View at the pin · drag to look around · may pre-date the works</figcaption>
+        </figure>
+      ) : photo === undefined ? (
+        <div className="aspect-[2/1] w-full animate-pulse rounded-xl bg-slate-200" />
+      ) : photo ? (
+        <figure className="relative overflow-hidden rounded-xl bg-slate-200">
+          <img src={photo.url} alt={photo.alt} className="aspect-[2/1] w-full object-cover" />
+          <span className="absolute left-2 top-2 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">Illustrative photo</span>
+          <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-1.5 pt-6 text-[11px] text-white/90">
+            Photo by <a className="underline" href={photo.authorUrl} target="_blank" rel="noreferrer">{photo.author}</a> on{" "}
+            <a className="underline" href={UNSPLASH_HOME} target="_blank" rel="noreferrer">Unsplash</a> · not this site
+          </figcaption>
+        </figure>
+      ) : (
+        <div className="flex aspect-[2/1] w-full flex-col items-center justify-center gap-1 rounded-xl bg-gradient-to-br from-slate-700 to-slate-900 text-white">
+          <span className="text-4xl">🏗️</span>
+        </div>
+      )}
+      {GOOGLE_KEY ? (
+        <button type="button" onClick={() => setShow360(!show360)} className="btn-ghost w-full text-sm">
+          {show360 ? "Show illustrative photo" : "🔄 See the real location in 360°"}
+        </button>
+      ) : (
+        <a href={streetViewUrl(lat, lng)} target="_blank" rel="noreferrer" className="btn-ghost w-full text-sm">🔄 See the real location in Street View ↗</a>
+      )}
+    </div>
   );
 }
