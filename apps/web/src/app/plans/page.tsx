@@ -18,15 +18,17 @@ function Plans() {
   const premium = isPremium(s);
   const mine = s.profile?.role ?? "tradesperson";
   return (
-    <main className="mx-auto w-full max-w-5xl p-4">
-      <h1 className="text-2xl font-bold">Go Premium</h1>
-      <p className="mt-1 text-slate-600">Your first month is free. Stay on and month two is half price. Cancel any time.</p>
-      <div className="mt-5 grid gap-4 md:grid-cols-3">
+    <main className="flex-1 bg-[linear-gradient(180deg,#0b1220_0,#0b1220_320px,#f5f6f8_320px)]">
+     <div className="mx-auto w-full max-w-5xl px-4 pb-10 pt-10">
+      <p className="text-center text-xs font-semibold tracking-[0.2em] text-amber-300">INTRADES PREMIUM</p>
+      <h1 className="mt-2 text-center text-4xl font-semibold tracking-tight text-white">Get on site faster</h1>
+      <p className="mt-2 text-center text-slate-400">First month free. Stay on and month two is half price. Cancel any time.</p>
+      <div className="mt-10 grid gap-5 md:grid-cols-3">
         {PLANS.map((p) => (
-          <div key={p.id} className={`card flex flex-col p-5 ${p.id === mine ? "ring-2 ring-amber-400" : ""}`}>
+          <div key={p.id} className={`card flex flex-col p-6 ${p.id === mine ? "relative ring-2 ring-amber-400 md:-translate-y-2" : ""}`}>
             {p.id === mine && <span className="mb-2 w-fit rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Your plan</span>}
             <h2 className="text-lg font-bold">{p.name}</h2>
-            <p className="mt-1"><span className="text-3xl font-bold">£{p.month}</span><span className="text-slate-500">/month</span></p>
+            <p className="mt-2"><span className="text-4xl font-semibold tracking-tight">£{p.month}</span><span className="text-slate-500">/month</span></p>
             <p className="text-sm text-slate-500">or £{p.year}/year, 2 months free</p>
             <ol className="mt-3 space-y-1 rounded-lg bg-slate-50 p-3 text-sm">
               <li><b>Month 1:</b> free</li>
@@ -44,7 +46,8 @@ function Plans() {
         ))}
       </div>
       {premium && s.plan.trialEndsAt && <p className="mt-4 text-sm text-slate-600">Free month active until {new Date(s.plan.trialEndsAt).toLocaleDateString("en-GB")}.</p>}
-      <p className="mt-6 text-xs text-slate-500">Prototype: no payment is taken. Real billing uses Stripe on the web and App Store or Google Play billing in the apps.</p>
+      <p className="mt-8 text-center text-xs text-slate-500">Prototype: no payment is taken. Real billing uses Stripe on the web and App Store or Google Play billing in the apps.</p>
+     </div>
     </main>
   );
 }

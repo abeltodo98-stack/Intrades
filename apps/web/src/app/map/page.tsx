@@ -47,6 +47,7 @@ function Finder() {
   );
   const longCount = useMemo(() => live.filter((x) => hasLongRunway(x)).length, [live]);
   const current = results.find((x) => x.id === selected) ?? null;
+  const sharing = current ? live.filter((x) => x.postcode === current.postcode).length - 1 : 0;
 
   async function go(fn: () => Promise<Place>) {
     setBusy(true); setMsg("");
@@ -55,7 +56,7 @@ function Finder() {
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] flex-col">
-      <div className="z-20 space-y-2 border-b border-slate-200 bg-white p-3 shadow-sm">
+      <div className="z-20 space-y-2.5 border-b border-slate-200/80 bg-white px-3 py-3 shadow-[0_8px_24px_-18px_rgba(15,23,42,0.4)] sm:px-5">
         <form className="flex flex-wrap gap-2 max-md:[&>*]:text-sm" onSubmit={(e) => { e.preventDefault(); go(() => lookupPostcode(postcode)); }}>
           <input className="input max-w-32 uppercase sm:max-w-44" placeholder="Postcode" aria-label="Postcode" value={postcode} onChange={(e) => setPostcode(e.target.value)} />
           <button className="btn-primary" disabled={busy} type="submit">Search</button>
@@ -85,7 +86,7 @@ function Finder() {
             <Link href="/plans" className="chip border-amber-300 bg-amber-50 text-xs font-semibold text-amber-800">🔒 2+ years left · Premium</Link>
           )}
         </div>
-        <p className="text-sm text-slate-600">
+        <p className="text-[13px] text-slate-500">
           {loadError || msg || (all.length === 0 ? "Loading sites…" : <><b>{results.length.toLocaleString("en-GB")}</b> active sites {place ? (radius != null ? `within ${radius} miles of ${place.label}` : `sorted by distance from ${place.label}`) : "across the UK"}</>)}
         </p>
       </div>
@@ -125,20 +126,22 @@ function Finder() {
       )}
 
       <div className="relative flex min-h-0 flex-1">
-        <aside className={`${view === "list" ? "flex" : "hidden"} w-full flex-col overflow-y-auto border-r border-slate-200 bg-white md:flex md:w-[380px]`}>
+        <aside className={`${view === "list" ? "flex" : "hidden"} w-full flex-col overflow-y-auto border-r border-slate-200/80 bg-[#f8f9fb] pb-2 md:flex md:w-[390px]`}>
           {results.slice(0, 200).map((x) => {
             const t = timeLeft(x);
+            const done = t.totalDays ? Math.min(1, Math.max(0, (t.totalDays - t.daysLeft) / t.totalDays)) : 0;
             return (
               <button key={x.id} onClick={() => { setSelected(x.id); setView("map"); }}
-                className={`border-b border-slate-100 p-3 text-left hover:bg-slate-50 ${selected === x.id ? "bg-amber-50" : ""}`}>
-                <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                  <span className="h-2 w-2 rounded-full" style={{ background: CATEGORY_COLOURS[x.category] }} />{CATEGORY_LABELS[x.category]}
-                  {x.distance != null && <span>· {x.distance.toFixed(1)} mi</span>}
+                className={`group mx-2 mt-2 rounded-xl border p-3.5 text-left transition ${selected === x.id ? "border-amber-300 bg-amber-50/60 ring-4 ring-amber-100" : "border-transparent hover:border-slate-200 hover:bg-white hover:shadow-[0_8px_24px_-16px_rgba(15,23,42,0.35)]"}`}>
+                <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: CATEGORY_COLOURS[x.category] }} />{CATEGORY_LABELS[x.category]}</span>
+                  {x.distance != null && <span className="normal-case tracking-normal text-slate-400">{x.distance.toFixed(1)} mi</span>}
                 </div>
-                <div className="mt-0.5 line-clamp-2 font-semibold leading-snug">{x.name}</div>
-                <div className="mt-1 flex items-center justify-between text-sm">
-                  <span className="text-slate-500">{x.postcode}</span>
-                  <span className={`font-semibold ${t.status === "upcoming" ? "text-sky-700" : "text-amber-700"}`}>{t.label}</span>
+                <div className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug text-slate-900">{x.name}</div>
+                <div className="mt-2 flex items-center gap-3 text-[13px]">
+                  <span className="shrink-0 text-slate-400">{x.postcode}</span>
+                  <span className="h-1 flex-1 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-gradient-to-r from-amber-300 to-amber-500" style={{ width: `${done * 100}%` }} /></span>
+                  <span className={`shrink-0 font-semibold ${t.status === "upcoming" ? "text-sky-700" : "text-amber-700"}`}>{t.label}</span>
                 </div>
               </button>
             );
@@ -149,7 +152,7 @@ function Finder() {
           <SitesMap sites={results} centre={place} radiusMiles={place ? radius : null} selectedId={selected} onSelect={setSelected} />
           {current && (
             <div className="absolute inset-x-0 bottom-0 z-10 h-[70%] overflow-hidden rounded-t-2xl bg-white shadow-2xl md:inset-y-3 md:left-auto md:right-3 md:h-auto md:w-[400px] md:rounded-2xl">
-              <SiteDetail site={current} distance={current.distance} onClose={() => setSelected(null)} />
+              <SiteDetail site={current} distance={current.distance} sharing={sharing} onClose={() => setSelected(null)} />
             </div>
           )}
         </div>

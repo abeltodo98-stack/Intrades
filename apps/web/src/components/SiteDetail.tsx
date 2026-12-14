@@ -6,7 +6,7 @@ import { CATEGORY_COLOURS } from "./SitesMap";
 import { SitePhoto } from "./SitePhoto";
 
 
-export function SiteDetail({ site, distance, onClose }: { site: Site; distance: number | null; onClose: () => void }) {
+export function SiteDetail({ site, distance, sharing = 0, onClose }: { site: Site; distance: number | null; sharing?: number; onClose: () => void }) {
   const s = useDemo();
   const t = timeLeft(site);
   const elapsed = t.totalDays ? Math.min(1, Math.max(0, (t.totalDays - t.daysLeft) / t.totalDays)) : 0;
@@ -69,6 +69,7 @@ export function SiteDetail({ site, distance, onClose }: { site: Site; distance: 
         </section>
 
         <p className="text-xs text-slate-500">
+          {sharing > 2 && <><b>{sharing} other jobs share this postcode</b>, so it is probably the client’s office rather than the site. </>}
           From a public contract notice on <a className="underline" href={site.sourceUrl} target="_blank" rel="noreferrer">Contracts Finder</a>. The pin is the postcode in the notice, which is sometimes the client’s office rather than the site itself.
         </p>
       </div>

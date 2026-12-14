@@ -14,16 +14,22 @@ export function NavBar() {
   const path = usePathname();
   const s = useDemo();
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-800 bg-slate-900 px-4 text-white">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-amber-400/20 bg-[linear-gradient(90deg,#0b1220,#111a2e)] px-3 text-white sm:px-5">
       <Link href="/map" className="shrink-0"><Logo /></Link>
       <nav className="flex items-center gap-0.5 text-[13px] sm:gap-1 sm:text-sm">
         {LINKS.map((l) => (
           <Link key={l.href} href={l.href}
-            className={`rounded-md px-2 py-1.5 sm:px-3 ${path.startsWith(l.href) ? "bg-white/15 font-semibold" : "text-slate-300 hover:text-white"}`}>
+            className={`rounded-lg px-2.5 py-1.5 transition sm:px-3.5 ${path.startsWith(l.href) ? "bg-white/10 font-semibold text-white ring-1 ring-inset ring-white/10" : "text-slate-400 hover:text-white"}`}>
             {l.label}
           </Link>
         ))}
-        {s.hydrated && isPremium(s) && <span className="ml-1 rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-slate-900">PRO</span>}
+        {s.hydrated && s.profile && (
+          <Link href="/profile" className="ml-1.5 hidden h-8 w-8 overflow-hidden rounded-full ring-2 ring-amber-400/70 sm:block" title={s.profile.fullName}>
+            {s.profile.photo ? <img src={s.profile.photo} alt="" className="h-full w-full object-cover" /> :
+              <span className="flex h-full w-full items-center justify-center bg-slate-700 text-xs font-bold">{s.profile.fullName.slice(0, 1)}</span>}
+          </Link>
+        )}
+        {s.hydrated && isPremium(s) && <span className="ml-1 rounded-full bg-gradient-to-b from-amber-300 to-amber-400 px-2 py-0.5 text-[11px] font-bold tracking-wide text-slate-900">PRO</span>}
       </nav>
     </header>
   );
