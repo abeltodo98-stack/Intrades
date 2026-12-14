@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CATEGORY_LABELS, formatDate, timeLeft, describeDuration, hasLongRunway, type Site } from "@intrades/shared";
 import { useDemo, update, isPremium } from "@/lib/store";
 import { CATEGORY_COLOURS } from "./SitesMap";
+import { SitePhoto } from "./SitePhoto";
 
 const PACKAGES = ["Groundworks", "Scaffolding", "Brickwork", "Drylining", "Electrical (M&E)", "Plumbing (M&E)", "Painting and decorating", "Site cleaning"];
 
@@ -25,6 +26,7 @@ export function SiteDetail({ site, distance, onClose }: { site: Site; distance: 
         <button onClick={onClose} className="rounded-md px-2 text-2xl leading-none text-slate-400 hover:text-slate-700" aria-label="Close">×</button>
       </div>
       <div className="flex-1 space-y-5 overflow-y-auto p-4">
+        <SitePhoto lat={site.lat} lng={site.lng} name={site.name} />
         <section className="rounded-xl bg-slate-900 p-4 text-white">
           <div className="flex items-baseline justify-between">
             <span className="text-2xl font-bold text-amber-400">{t.label}</span>
