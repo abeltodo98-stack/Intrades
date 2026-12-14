@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+}
+
+html, body { height: 100%; }
+body { background: #f8fafc; color: #0f172a; font-family: var(--font-geist-sans), system-ui, sans-serif; }
+
+@utility input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[15px] outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200; }
+@utility label { @apply mb-1 block text-sm font-medium text-slate-700; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-[15px] font-semibold transition disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-slate-900 text-white hover:bg-slate-700; }
+@utility btn-brand { @apply btn bg-amber-400 text-slate-900 hover:bg-amber-300; }
+@utility btn-ghost { @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-50; }
+@utility card { @apply rounded-xl border border-slate-200 bg-white shadow-sm; }
+@utility chip { @apply inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm; }

@@ -1,0 +1,80 @@
+"use client";
+import Link from "next/link";
+import { CATEGORY_LABELS, formatDate, timeLeft, describeDuration, hasLongRunway, type Site } from "@intrades/shared";
+import { useDemo, update, isPremium } from "@/lib/store";
+import { CATEGORY_COLOURS } from "./SitesMap";
+
+const PACKAGES = ["Groundworks", "Scaffolding", "Brickwork", "Drylining", "Electrical (M&E)", "Plumbing (M&E)", "Painting and decorating", "Site cleaning"];
+
+export function SiteDetail({ site, distance, onClose }: { site: Site; distance: number | null; onClose: () => void }) {
+  const s = useDemo();
+  const t = timeLeft(site);
+  const elapsed = t.totalDays ? Math.min(1, Math.max(0, (t.totalDays - t.daysLeft) / t.totalDays)) : 0;
+  const notified = s.savedSites.includes(site.id);
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-4">
+        <div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ background: CATEGORY_COLOURS[site.category] }} />
+            {CATEGORY_LABELS[site.category]}
+          </span>
+          <h2 className="mt-1 text-lg font-bold leading-snug">{site.name}</h2>
+          <p className="text-sm text-slate-600">{site.postcode}{distance != null && ` · ${distance.toFixed(1)} miles away`}</p>
+        </div>
+        <button onClick={onClose} className="rounded-md px-2 text-2xl leading-none text-slate-400 hover:text-slate-700" aria-label="Close">×</button>
+      </div>
+      <div className="flex-1 space-y-5 overflow-y-auto p-4">
+        <section className="rounded-xl bg-slate-900 p-4 text-white">
+          <div className="flex items-baseline justify-between">
+            <span className="text-2xl font-bold text-amber-400">{t.label}</span>
+            {hasLongRunway(site) && <span className="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-slate-900">2+ YEARS</span>}
+          </div>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-amber-400" style={{ width: `${elapsed * 100}%` }} /></div>
+          <div className="mt-2 flex justify-between text-sm text-slate-300">
+            <span>Started {formatDate(site.startDate)}</span><span>Ends {formatDate(site.endDate)}</span>
+          </div>
+          <p className="mt-1 text-sm text-slate-400">Total duration {describeDuration(t.totalDays)}</p>
+        </section>
+
+        <section>
+          <h3 className="text-sm font-semibold text-slate-500">What’s being built</h3>
+          <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed">{site.description || "No description published."}</p>
+        </section>
+
+        <dl className="grid grid-cols-2 gap-3 text-sm">
+          <div><dt className="text-slate-500">Client</dt><dd className="font-medium">{site.client}</dd></div>
+          <div><dt className="text-slate-500">Main contractor</dt><dd className="font-medium">{site.contractor || "Not published"}</dd></div>
+          <div><dt className="text-slate-500">Region</dt><dd className="font-medium">{site.region}</dd></div>
+          {site.valueGbp ? <div><dt className="text-slate-500">Contract value</dt><dd className="font-medium">£{Math.round(site.valueGbp).toLocaleString("en-GB")}</dd></div> : null}
+        </dl>
+
+        <section>
+          <h3 className="text-sm font-semibold text-slate-500">Trades on this site</h3>
+          <p className="mb-2 text-xs text-slate-500">None of the contractors here are on Intrades yet, so these are frozen. Tap Notify me and we’ll tell you when one joins.</p>
+          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+            {PACKAGES.map((p) => (
+              <li key={p} className="flex items-center justify-between px-3 py-2 text-sm text-slate-400">
+                <span>❄ {p}</span><span className="text-xs">Not on Intrades yet</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <p className="text-xs text-slate-500">
+          From a public contract notice on <a className="underline" href={site.sourceUrl} target="_blank" rel="noreferrer">Contracts Finder</a>. The pin is the postcode in the notice, which is sometimes the client’s office rather than the site itself.
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 border-t border-slate-200 p-3">
+        <button className="btn-ghost" onClick={() => update((st) => ({ ...st, savedSites: notified ? st.savedSites.filter((x) => x !== site.id) : [...st.savedSites, site.id] }))}>
+          {notified ? "✓ Notifying you" : "🔔 Notify me"}
+        </button>
+        {isPremium(s) ? (
+          <a className="btn-primary" href={`https://www.google.com/maps/dir/?api=1&destination=${site.lat},${site.lng}`} target="_blank" rel="noreferrer">Directions</a>
+        ) : (
+          <Link className="btn-brand" href="/plans">Unlock applying</Link>
+        )}
+      </div>
+    </div>
+  );
+}
