@@ -1,21 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { PREVIEW_COOKIE, previewPassword, previewToken } from "@/lib/preview";
 
 // Private pre-launch gate: when DEMO_PASSWORD is set (on Vercel), every page and the site data
-// need a username and password. Leave it unset for local development.
-export function proxy(request: NextRequest) {
-  const password = process.env.DEMO_PASSWORD;
+// need the password, entered once on /unlock and remembered for 30 days on that device.
+// Leave DEMO_PASSWORD unset for local development.
+export async function proxy(request: NextRequest) {
+  const password = previewPassword();
   if (!password) return NextResponse.next();
-  const user = process.env.DEMO_USER ?? "intrades";
-  const header = request.headers.get("authorization") ?? "";
-  const [scheme, encoded] = header.split(" ");
-  if (scheme === "Basic" && encoded) {
-    const [u, ...rest] = atob(encoded).split(":");
-    if (u === user && rest.join(":") === password) return NextResponse.next();
-  }
-  return new NextResponse("Intrades is private while in preview.", {
-    status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="Intrades preview", charset="UTF-8"', "X-Robots-Tag": "noindex" },
-  });
+  const { pathname } = request.nextUrl;
+  if (pathname === "/unlock" || pathname === "/api/unlock") return NextResponse.next();
+  if (request.cookies.get(PREVIEW_COOKIE)?.value === (await previewToken(password))) return NextResponse.next();
+  const url = request.nextUrl.clone();
+  url.pathname = "/unlock";
+  url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname)}`;
+  return NextResponse.redirect(url);
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt).*)"] };

@@ -28,7 +28,7 @@ NODE_USE_ENV_PROXY=1 pnpm import:sites -- --from 2019-01
 
 ## Keep it private
 
-Set `DEMO_PASSWORD` (and optionally `DEMO_USER`, default `intrades`) in the hosting environment. Every page and the site data then ask for that username and password. Search engines are told not to index anything (`robots.txt`, `X-Robots-Tag`, `noindex` meta).
+Set `DEMO_PASSWORD` in the hosting environment (Vercel: Settings > Environment Variables, then redeploy). Every page and the site data then redirect to `/unlock`, which asks for that password once and remembers it on the device for 30 days. Search engines are told not to index anything (`robots.txt`, `X-Robots-Tag`, `noindex` meta).
 
 ## Data
 
