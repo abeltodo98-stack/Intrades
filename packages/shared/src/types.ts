@@ -51,14 +51,16 @@ export function workGroup(category: SiteCategory): WorkGroup {
 }
 
 /** What is being built or worked on, read from a site's notice. Drives the shape of its map pin. */
-export type BuildingType = "homes" | "public" | "commercial" | "civils" | "water" | "cleaning";
+export type BuildingType = "homes" | "public" | "leisure" | "commercial" | "civils" | "bridge" | "water" | "cleaning";
 
 export const BUILDING_TYPE_LABELS: Record<BuildingType, string> = {
   homes: "Homes",
   public: "Schools, hospitals, public",
+  leisure: "Sports and leisure",
   commercial: "Offices, industrial, other",
-  civils: "Roads and bridges",
-  water: "Water and drainage",
+  civils: "Roads",
+  bridge: "Bridges",
+  water: "Drainage and flood",
   cleaning: "Cleaning",
 };
 

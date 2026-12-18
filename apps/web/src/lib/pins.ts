@@ -42,8 +42,26 @@ export const BUILDING_SHAPES: Record<BuildingType, { body: string; detail: strin
     detail: "M11.2 11.5 H20.8 L21.8 15.5 H10.2 Z M9.4 19 H22.6 L23.6 23 H8.4 Z",
   },
   water: {
-    body: "M16 2.5 C16 2.5 5.5 14 5.5 20.5 A10.5 10.5 0 0 0 26.5 20.5 C26.5 14 16 2.5 16 2.5 Z",
-    detail: "M9.5 20.5 Q12.75 18.3 16 20.5 T22.5 20.5 V23 Q19.25 20.8 16 23 T9.5 23 Z",
+    // outfall pipe pouring into a pool
+    body:
+      "M1.5 8 H17 V16 H1.5 Z M16 6 H20.5 V18 H16 Z M20.5 9.5 Q28.5 11 28 23 H24 Q24 15.5 20.5 14.5 Z M12 24.5 Q21 21 30.5 24.5 V31 H12 Z",
+    detail: "M15 27 Q17.5 25.5 20 27 T25 27 T30 27 V28.6 Q27.5 27.1 25 28.6 T20 28.6 T15 28.6 Z M6 8 H7.4 V16 H6 Z M11 8 H12.4 V16 H11 Z",
+  },
+  leisure: {
+    // stadium with floodlights
+    body:
+      "M2 31 V20.5 Q16 12 30 20.5 V31 Z M4 7 H5.8 V20 H4 Z M26.2 7 H28 V20 H26.2 Z M1.5 3 H8.3 V7.5 H1.5 Z M23.7 3 H30.5 V7.5 H23.7 Z",
+    detail:
+      "M5 22 Q16 15.5 27 22 V23.8 Q16 17.3 5 23.8 Z M6.5 26 H9.5 V31 H6.5 Z M14.5 26 H17.5 V31 H14.5 Z M22.5 26 H25.5 V31 H22.5 Z " +
+      "M2.6 4.1 H4.3 V5.3 H2.6 Z M5.5 4.1 H7.2 V5.3 H5.5 Z M24.8 4.1 H26.5 V5.3 H24.8 Z M27.7 4.1 H29.4 V5.3 H27.7 Z",
+  },
+  bridge: {
+    // suspension bridge: two towers, main cables, deck
+    body:
+      "M1 19.5 H31 V23 H1 Z M7.5 4 H11 V31 H7.5 Z M21 4 H24.5 V31 H21 Z " +
+      "M11 6 Q16 17 21 6 V8.6 Q16 19.6 11 8.6 Z M1 15.5 Q4.5 10 7.5 6 V8.6 Q4.5 12.6 1 18 Z M31 15.5 Q27.5 10 24.5 6 V8.6 Q27.5 12.6 31 18 Z " +
+      "M13.2 11 H14.3 V19.5 H13.2 Z M15.5 13.2 H16.5 V19.5 H15.5 Z M17.7 11 H18.8 V19.5 H17.7 Z M3.6 13 H4.6 V19.5 H3.6 Z M27.4 13 H28.4 V19.5 H27.4 Z",
+    detail: "M8.4 12 H10.1 V15 H8.4 Z M21.9 12 H23.6 V15 H21.9 Z",
   },
   cleaning: {
     // mop and bucket

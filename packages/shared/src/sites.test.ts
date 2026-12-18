@@ -47,12 +47,13 @@ test("buildingType reads what is being built", () => {
   assert.equal(t("New ward block at St Mary's Hospital"), "public");
   assert.equal(t("Design and build of 24 dwellings"), "homes");
   assert.equal(t("Tower block cladding replacement", "refurbishment"), "homes");
-  assert.equal(t("Steeton footbridge"), "civils");
+  assert.equal(t("Steeton footbridge"), "bridge");
   assert.equal(t("Lower Witham embankments", "roads"), "water");
   assert.equal(t("Union Street car park"), "civils");
   assert.equal(t("Package 3", "roads"), "civils");
   assert.equal(t("Package 3", "mechanical-electrical"), "commercial");
   assert.equal(t("Package 3", "other", "Works to the council depot"), "commercial");
+  assert.equal(t("Green Park sports hub"), "leisure");
   assert.equal(t("Cleaning and jetting of drains", "cleaning"), "cleaning");
 });
 

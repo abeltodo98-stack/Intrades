@@ -23,11 +23,11 @@ export function categoriseSite(cpvCodes: string[], name: string): SiteCategory {
 
 // First match wins, so the more specific building types come first.
 const BUILDING_RULES: [BuildingType, RegExp][] = [
-  ["civils", /\b(foot)?bridges?\b|viaduct|underpass/i],
+  ["bridge", /\b(foot)?bridges?\b|viaduct|underpass/i],
   ["public", /hospital|\bnhs\b|health ?(care|centre)|clinic|\bgp\b|surgery|medical|maternity|care home|\bwards?\b|aseptic|mental|place of safety/i],
   ["public", /school|academy|college|universit|nursery|education|classroom|campus|pupil|sixth form/i],
   ["public", /church|cathedral|chapel|castle|heritage|listed building|grade ii|historic|museum|town hall|guildhall|library|abbey|memorial|stonework/i],
-  ["public", /leisure|sports?\b|swimming|\bpools?\b|\bgym|pavilion|stadium|playing field|games area|\bmuga\b|pitch(es)?\b|theatre|cinema|playground|play area|community (centre|hall)/i],
+  ["leisure", /leisure|sports?\b|swimming|\bpools?\b|\bgym|pavilion|stadium|playing field|games area|\bmuga\b|pitch(es)?\b|theatre|cinema|playground|play area|community (centre|hall)/i],
   ["water", /flood|tidal|river|culvert|drain|sewer|weir|embankment|reservoir|outfall|sea wall|coast|pumping station|water main|wastewater|jetting|canal|dock|harbour|lock gate|barrier/i],
   ["homes", /\bflats\b|apartment|tower block|high[- ]rise|\btowers?\b|storey|student accommodation|\bblocks?\b/i],
   ["homes", /housing|\bhomes?\b|houses|dwelling|bungalow|residential|council propert|void propert|vacant propert/i],
