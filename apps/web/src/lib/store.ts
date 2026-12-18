@@ -3,6 +3,7 @@
 // Demo-only storage: the account and profile live in this browser's localStorage.
 // In the real build this module is replaced by Supabase Auth + Postgres with the same shape.
 import { useSyncExternalStore } from "react";
+import { summariseShifts, type Shift } from "@intrades/shared";
 
 /** How sure a firm can be about a card, ticket or check. */
 export type CheckStatus = "not-provided" | "self-declared" | "pending" | "verified";
@@ -36,6 +37,10 @@ export interface WorkHistoryEntry {
   to: string; // YYYY-MM-DD
   confirmed: boolean;
   confirmedBy: string;
+  /** Set when the entry was built from Intrades timesheets rather than typed in. */
+  siteId?: string;
+  hours?: number;
+  days?: number;
 }
 
 export interface Profile {
@@ -72,15 +77,54 @@ export interface Profile {
   history: WorkHistoryEntry[];
 }
 
+/** A job applied for with one tap. The site details are copied so the list works without loading the map data. */
+export interface Application {
+  siteId: string;
+  site: string;
+  contractor: string;
+  postcode: string;
+  lat: number;
+  lng: number;
+  category: string;
+  trade: string;
+  appliedAt: string; // ISO time
+  /** sent: with the firm. offered: the firm wants them, with a start date. withdrawn: the worker took it back. */
+  status: "sent" | "offered" | "withdrawn";
+  startDate: string; // YYYY-MM-DD, once offered
+  /** What the firm sees, frozen at the moment of applying. */
+  shared: string[];
+}
+
+export interface InductionRecord { completedAt: string; questions: number }
+
+export interface AlertSettings {
+  on: boolean;
+  /** Where to search from. Empty means the home postcode on the profile. */
+  postcode: string;
+  centre: { lat: number; lng: number; label: string } | null;
+  radiusMiles: number | null; // null: use the profile's travel distance
+  trades: string[]; // empty: use the profile's trades
+  seen: string[]; // site ids already shown
+  phone: boolean; // browser notifications allowed
+}
+
 export interface DemoState {
   account: { email: string; passwordHash: string; createdAt: string } | null;
   profile: Profile | null;
   plan: { tier: "free" | "premium"; trialEndsAt: string | null };
   savedSites: string[];
+  applications: Application[];
+  inductions: Record<string, InductionRecord>;
+  shifts: Shift[];
+  alerts: AlertSettings;
 }
 
 const KEY = "intrades-demo-v1";
-const EMPTY: DemoState = { account: null, profile: null, plan: { tier: "free", trialEndsAt: null }, savedSites: [] };
+const EMPTY: DemoState = {
+  account: null, profile: null, plan: { tier: "free", trialEndsAt: null }, savedSites: [],
+  applications: [], inductions: {}, shifts: [],
+  alerts: { on: true, postcode: "", centre: null, radiusMiles: null, trades: [], seen: [], phone: false },
+};
 
 let cache: DemoState | null = null;
 const listeners = new Set<() => void>();
@@ -90,7 +134,7 @@ function read(): DemoState {
   if (typeof window === "undefined") return EMPTY;
   try {
     const raw = { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") } as DemoState;
-    cache = { ...raw, profile: raw.profile ? normalizeProfile(raw.profile) : null };
+    cache = { ...raw, alerts: { ...EMPTY.alerts, ...raw.alerts }, profile: raw.profile ? normalizeProfile(raw.profile) : null };
   } catch {
     cache = EMPTY;
   }
@@ -242,3 +286,28 @@ export const TICKET_SUGGESTIONS = [
   "CPCS", "NPORS", "SMSTS", "SSSTS", "First aid at work", "Emergency first aid at work", "PASMA", "Asbestos awareness",
   "ECS card", "CISRS scaffolding", "Working at height", "Manual handling", "Abrasive wheels", "Confined spaces", "Street works (NRSWA)",
 ];
+
+/**
+ * Writes the timesheet into the work history: one entry per site, kept up to date as shifts are logged.
+ * Entries stay unconfirmed until the site manager signs them off. Typed-in entries are left alone.
+ */
+export function historyWithShifts(history: WorkHistoryEntry[], shifts: Shift[]): WorkHistoryEntry[] {
+  const fromShifts = summariseShifts(shifts);
+  const kept = history.filter((h) => !h.siteId || !fromShifts.some((f) => f.siteId === h.siteId));
+  const auto = fromShifts.map((f) => {
+    const old = history.find((h) => h.siteId === f.siteId);
+    return {
+      site: f.site, contractor: f.contractor, postcode: f.postcode, trade: f.trade, from: f.from, to: f.to,
+      confirmed: old?.confirmed ?? false, confirmedBy: old?.confirmedBy ?? "", siteId: f.siteId, hours: f.hours, days: f.days,
+    };
+  });
+  return [...auto, ...kept];
+}
+
+/** Saves shifts and refreshes the work history from them in one step. */
+export function saveShifts(fn: (shifts: Shift[]) => Shift[]) {
+  update((st) => {
+    const shifts = fn(st.shifts);
+    return { ...st, shifts, profile: st.profile ? { ...st.profile, history: historyWithShifts(st.profile.history, shifts) } : st.profile };
+  });
+}
