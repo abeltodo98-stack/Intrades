@@ -35,7 +35,7 @@ function AddCompany() {
   function confirm() {
     if (!rec) return;
     const nice = rec.name.replace(/\b([A-Z])([A-Z]+)\b/g, (_, a, b) => a + b.toLowerCase()).replace(/\bLtd\b/i, "Ltd");
-    update((st) => ({ ...st, company: { name: nice, number: rec.number, address: rec.address, checkedBy: "companies-house", checkedAt: new Date().toISOString() }, hat: "subcontractor" }));
+    update((st) => ({ ...st, company: { name: nice, number: rec.number, address: rec.address, checkedBy: "companies-house", checkedAt: new Date().toISOString() }, hat: null }));
     updateFirm((f) => ({ ...f, pack: { ...f.pack, company: f.pack.company || nice } }));
     router.push("/crew");
   }
@@ -43,21 +43,23 @@ function AddCompany() {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-4">
       <div>
-        <h1 className="text-2xl font-bold">Add your company</h1>
-        <p className="text-sm text-slate-500">Run a Ltd company as well as working on the tools? Add it and switch between your operative profile and your company from one login.</p>
+        <h1 className="text-2xl font-bold">Verify your company</h1>
+        <p className="text-sm text-slate-500">Show principal contractors your firm is real: we check it with Companies House and that you&apos;re a director. You can switch between your company and your own operative profile any time.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="card p-4 text-sm"><b>Operative side</b><p className="mt-1 text-slate-600">Your profile, cards, applications, timesheets and work history. Stays yours.</p></div>
         <div className="card p-4 text-sm"><b>Company side</b><p className="mt-1 text-slate-600">Crew, group job offers and compliance packs. Part of the Subcontractor plan, with the switch included.</p></div>
       </div>
-      {s.company ? (
+      {s.profile?.role !== "contractor" ? (
+        <div className="card p-5 text-sm text-slate-600">Company accounts are for subcontractors. If you run a firm, sign up as a subcontractor: you&apos;ll still have your own operative profile and can switch between the two.</div>
+      ) : s.company ? (
         <div className="card space-y-2 p-5">
           <p className="text-sm font-semibold text-green-700">✓ Director check passed</p>
           <h2 className="text-lg font-bold">{s.company.name}</h2>
           <p className="text-sm text-slate-500">Company no. {s.company.number} · {s.company.address}</p>
           <div className="flex flex-wrap gap-2 pt-2">
             <Link href="/crew" className="btn-brand">Go to company side</Link>
-            <button className="btn-ghost" onClick={() => update((st) => ({ ...st, company: null, hat: null }))}>Remove company</button>
+            <button className="btn-ghost" onClick={() => update((st) => ({ ...st, company: null, hat: null }))}>Remove verification</button>
           </div>
         </div>
       ) : (
@@ -67,7 +69,7 @@ function AddCompany() {
             <input id="num" className="input flex-1 uppercase" placeholder="e.g. 12345678" value={num} onChange={(e) => setNum(e.target.value)} required />
             <button className="btn-brand" disabled={busy}>{busy ? "Checking…" : "Check"}</button>
           </div>
-          <p className="text-xs text-slate-500">We check the company is active and that <b>{name}</b> is listed as a current director. Only directors can add a company.</p>
+          <p className="text-xs text-slate-500">We check the company is active and that <b>{name}</b> is listed as a current director. Only directors can verify a company.</p>
           {err && <p className="text-sm text-red-600">{err}</p>}
           {rec && (
             <div className="rounded-xl border border-slate-200 p-4 text-sm">
@@ -76,9 +78,9 @@ function AddCompany() {
               <div className="text-slate-500">{rec.address}</div>
               <ul className="mt-2 space-y-0.5">{rec.officers.map((o) => <li key={o.name}>{o.name} <span className="text-slate-500">({o.role})</span></li>)}</ul>
               {ok ? (
-                <button type="button" className="btn-brand mt-3 w-full" onClick={confirm}>I&apos;m {name}, a director. Add this company</button>
+                <button type="button" className="btn-brand mt-3 w-full" onClick={confirm}>I&apos;m {name}, a director. Verify this company</button>
               ) : (
-                <p className="mt-3 rounded-lg bg-red-50 p-2.5 text-red-700">{name} isn&apos;t listed as a current director of this company, so it can&apos;t be added to your account. Ask a director to invite you to their company instead.</p>
+                <p className="mt-3 rounded-lg bg-red-50 p-2.5 text-red-700">{name} isn&apos;t listed as a current director of this company, so it can&apos;t be verified on your account. Ask a director to invite you to their company instead.</p>
               )}
             </div>
           )}

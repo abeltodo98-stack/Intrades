@@ -48,7 +48,7 @@ Site data comes from [Contracts Finder](https://www.contractsfinder.service.gov.
 - `apps/web/src/lib/store.ts`: localStorage account and profile, to be replaced by Supabase Auth and Postgres.
 - `apps/web/src/lib/firm.ts`: localStorage crew, job offers, compliance packs, managed sites, check-ins and roll calls for the firm tools (`/crew`, `/my-sites`), seeded with made-up people. Offer replies and check-ins are simulated.
 - `apps/web/src/lib/team.ts`: localStorage staff seats, visitors, site diary, inspections and snags, spot-checks, deliveries and toolbox talks for a principal contractor's team (`/team`, `/team/view/[id]`), seeded with a made-up company.
-- `apps/web/src/lib/companies.ts`: the Companies House director check is simulated; the real build calls the Companies House API from the server.
+- `apps/web/src/lib/companies.ts`: the Companies House check (subcontractors verify their company and that they are a director) is simulated; the real build calls the Companies House API from the server.
 - `apps/web/src/components/DemoSwitcher.tsx`: the "View as" button that jumps between every account type and staff login with no checks. Demo only: remove before launch.
 - Plans page: no payment is taken; Stripe and RevenueCat come in phase 4.
 - Trade packages on a site are shown as frozen placeholders until contractors join.

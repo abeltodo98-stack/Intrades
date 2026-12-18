@@ -21,15 +21,13 @@ export function DemoSwitcher() {
       ...st,
       profile: { ...st.profile!, role },
       hat,
-      company: hat === "subcontractor" && role === "tradesperson" && !st.company
-        ? { name: `${st.profile!.fullName.split(" ").slice(-1)[0]} Interiors Ltd (demo)`, number: "12345678", address: "Demo address", checkedBy: "companies-house", checkedAt: new Date().toISOString() }
-        : st.company,
     }));
     setOpen(false);
     router.push(to);
   };
   const role = activeRole(s);
-  const now = role === "tradesperson" ? "Operative" : role === "contractor" ? (s.profile.role === "tradesperson" && currentHat(s) === "subcontractor" ? "Operative's company" : "Subcontractor") : "Principal contractor";
+  const subOwn = s.profile.role === "contractor" && currentHat(s) === "operative";
+  const now = subOwn ? "Subcontractor's own profile" : role === "tradesperson" ? "Operative" : role === "contractor" ? "Subcontractor" : "Principal contractor";
 
   return (
     <div className="print:hidden fixed bottom-3 left-3 z-50">
@@ -38,9 +36,9 @@ export function DemoSwitcher() {
           <div className="flex items-center justify-between px-3 py-1"><b className="text-sm">View as</b><button className="text-sm text-slate-500" onClick={() => setOpen(false)}>✕</button></div>
           <p className="px-3 pb-1 text-xs text-slate-500">Demo access: switch freely, no checks or limits.</p>
           <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Accounts</p>
-          <Btn on={role === "tradesperson"} title="Operative" sub="Profile, jobs, timesheets, network" onClick={() => be("tradesperson", null, "/work")} />
-          <Btn on={s.profile.role === "tradesperson" && role === "contractor"} title="Operative with a Ltd company" sub="The hat switch, on the company side" onClick={() => be("tradesperson", "subcontractor", "/crew")} />
-          <Btn on={s.profile.role === "contractor" && role === "contractor"} title="Subcontractor" sub="Crew, job offers, compliance packs" onClick={() => be("contractor", null, "/crew")} />
+          <Btn on={s.profile.role === "tradesperson"} title="Operative" sub="Profile, jobs, timesheets, network" onClick={() => be("tradesperson", null, "/work")} />
+          <Btn on={s.profile.role === "contractor" && !subOwn} title="Subcontractor" sub="Crew, job offers, compliance packs" onClick={() => be("contractor", null, "/crew")} />
+          <Btn on={subOwn} title="Subcontractor, own operative profile" sub="The switch: their personal work history" onClick={() => be("contractor", "operative", "/profile")} />
           <Btn on={role === "main-contractor"} title="Principal contractor (admin)" sub="Sites, team, staff logins" onClick={() => be("main-contractor", null, "/team")} />
           <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Staff logins</p>
           {t.seats.map((x) => <Btn key={x.id} title={x.name} sub={staffRole(x.roleId)?.title ?? ""} onClick={() => be("main-contractor", null, `/team/view/${x.id}`)} />)}

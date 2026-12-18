@@ -80,9 +80,11 @@ function AccountMenu() {
       </button>
       {open && (
         <div className="absolute right-0 top-10 w-80 rounded-2xl border border-slate-200 bg-white p-2 text-slate-900 shadow-2xl">
-          <p className="px-3 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{p.role === "main-contractor" ? "Company" : "Switch account"}</p>
-          <AccountSwitch compact onPick={() => setOpen(false)} />
-          <div className="mt-1 border-t border-slate-100 pt-1">
+          {(p.role === "main-contractor" || canSwitchHats(s)) && <>
+            <p className="px-3 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{p.role === "main-contractor" ? "Company" : "Switch account"}</p>
+            <AccountSwitch compact onPick={() => setOpen(false)} />
+          </>}
+          <div className={p.role === "main-contractor" || canSwitchHats(s) ? "mt-1 border-t border-slate-100 pt-1" : ""}>
             <Link href="/profile" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">View profile</Link>
           </div>
         </div>

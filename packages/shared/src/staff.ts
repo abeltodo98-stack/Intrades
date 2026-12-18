@@ -1,4 +1,4 @@
-// Company accounts: the operative ↔ subcontractor switch, principal contractor staff seats, roaming QC and
+// Company accounts: the subcontractor ↔ own operative profile switch, principal contractor staff seats, roaming QC and
 // H&S inspectors, and site visitors. Pure rules and reference lists, shared by web and the future app.
 
 // ---------- Principal contractor staff titles ----------
@@ -221,7 +221,7 @@ export function isDirector(fullName: string, officers: CompanyOfficer[]): boolea
   return officers.some((o) => !o.resignedOn && /director|llp-member|llp-designated-member/i.test(o.role) && sameName(fullName, o.name));
 }
 
-/** Account hats. A verified director, or anyone who signed up as a subcontractor, gets both. */
+/** The two sides of a subcontractor account: their company and their own operative profile. */
 export type Hat = "operative" | "subcontractor";
 
 // ---------- Inspections, snags and toolbox talks ----------
