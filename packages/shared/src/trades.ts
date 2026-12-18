@@ -42,6 +42,7 @@ const BY_CATEGORY: Record<Site["category"], string[]> = {
   refurbishment: ["General labourer", "Carpenter", "Dryliner", "Plasterer", "Painter and decorator", "Electrician", "Plumber", "Scaffolder", "Floor layer", "Wall and floor tiler", "Builders' cleaner", "Site cleaner", "Window fitter"],
   "mechanical-electrical": ["Electrician", "Electrical improver", "Electrical mate", "Cable puller", "Plumber", "Pipe fitter", "Heating engineer", "HVAC engineer", "Ductwork installer", "Commissioning engineer", "General labourer"],
   groundworks: ["Groundworker", "Demolition operative", "Plant operator", "Excavator operator", "Dumper driver", "Piling operative", "Pipe layer", "Drainage engineer", "Asbestos removal operative", "General labourer", "Gateman / Banksman"],
+  cleaning: ["Site cleaner", "Builders' cleaner", "Waste and recycling operative", "General labourer"],
   other: ["General labourer", "Skilled labourer", "Site cleaner"],
 };
 

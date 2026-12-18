@@ -19,7 +19,9 @@ const ENTITIES = { "&amp;": "&", "&#039;": "'", "&quot;": '"', "&lt;": "<", "&gt
 const clean = (s = "") =>
   s.replace(/&amp;|&#039;|&quot;|&lt;|&gt;|&nbsp;/g, (m) => ENTITIES[m]).replace(/\s+/g, " ").trim();
 
-function categorise(codes) {
+// Keep in step with categoriseSite in packages/shared/src/sites.ts.
+function categorise(codes, name) {
+  if (/\bclean(ing|s|se|sing)?\b/i.test(name) && !/clean ?room/i.test(name)) return "cleaning";
   const has = (p) => codes.some((c) => c.startsWith(p));
   if (has("4523") || has("4524")) return "roads";
   if (has("4511") || has("4512")) return "groundworks";
@@ -85,7 +87,7 @@ for (const [from, to] of halfMonths(fromMonth)) {
       id: it.id,
       name,
       description: description.slice(0, 600),
-      category: categorise(codes),
+      category: categorise(codes, name),
       client: clean(it.organisationName),
       contractor: clean(it.awardedSupplier),
       postcode: it.postcode.toUpperCase(),

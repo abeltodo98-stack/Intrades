@@ -1,46 +1,13 @@
 "use client";
 import { useEffect, useRef } from "react";
 import maplibregl, { type GeoJSONSource, type Map as MLMap } from "maplibre-gl";
-import type { Site } from "@intrades/shared";
-
-export const CATEGORY_COLOURS: Record<Site["category"], string> = {
-  building: "#2563eb",
-  roads: "#ea8a00",
-  refurbishment: "#059669",
-  "mechanical-electrical": "#7c3aed",
-  groundworks: "#b45309",
-  other: "#475569",
-};
+import { buildingType, type BuildingType, type Site, type SiteCategory } from "@intrades/shared";
+import { BUILDING_SHAPES, CATEGORY_COLOURS, drawPin, pinImageId } from "@/lib/pins";
 
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
 const UK = { centre: [-2.6, 54.4] as [number, number], zoom: 4.9 };
 const CLUSTER_MAX_ZOOM = 6; // group only at country level; regions and cities show every pin
 const CITY_ZOOM = 10.5;
-
-/** Draws a teardrop pin with a white core into an ImageData for MapLibre. */
-function pinImage(colour: string, scale = 2) {
-  const w = 36, h = 46;
-  const c = document.createElement("canvas");
-  c.width = w * scale; c.height = h * scale;
-  const ctx = c.getContext("2d")!;
-  ctx.scale(scale, scale);
-  const cx = w / 2, cy = 17, r = 13;
-  ctx.shadowColor = "rgba(15,23,42,0.35)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, Math.PI * 0.82, Math.PI * 2.18);
-  ctx.quadraticCurveTo(cx + 6, cy + 17, cx, h - 4);
-  ctx.quadraticCurveTo(cx - 6, cy + 17, cx - r * Math.cos(Math.PI * 0.18), cy + r * Math.sin(Math.PI * 0.18));
-  ctx.closePath();
-  ctx.fillStyle = colour; ctx.fill();
-  ctx.shadowColor = "transparent";
-  ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke();
-  // white core with a small hard-hat glyph
-  ctx.beginPath(); ctx.arc(cx, cy, 7.5, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
-  ctx.fillStyle = colour;
-  ctx.beginPath(); ctx.arc(cx, cy + 1.5, 4.5, Math.PI, 0); ctx.fill();
-  ctx.fillRect(cx - 6, cy + 1.2, 12, 1.8);
-  return ctx.getImageData(0, 0, c.width, c.height);
-}
 
 /** Sites sharing one spot (often the same postcode) are fanned out in rings so each can be clicked. */
 function spread(sites: Site[]) {
@@ -101,7 +68,8 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect }: {
     map.current = m;
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     m.on("load", () => {
-      for (const [cat, colour] of Object.entries(CATEGORY_COLOURS)) m.addImage(`pin-${cat}`, pinImage(colour), { pixelRatio: 2 });
+      for (const [cat, colour] of Object.entries(CATEGORY_COLOURS) as [SiteCategory, string][])
+        for (const type of Object.keys(BUILDING_SHAPES) as BuildingType[]) m.addImage(pinImageId(cat, type), drawPin(colour, type), { pixelRatio: 2 });
 
       m.addSource("radius", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#f59e0b", "fill-opacity": 0.06 } });
@@ -124,19 +92,19 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect }: {
       // Individual pins.
       m.addLayer({ id: "site-pins", type: "symbol", source: "sites", filter: ["!", ["has", "point_count"]],
         layout: {
-          "icon-image": ["concat", "pin-", ["get", "category"]], "icon-anchor": "bottom", "icon-allow-overlap": true,
-          "icon-size": ["interpolate", ["linear"], ["zoom"], 6, 0.55, 10, 0.7, 13, 0.95, 15, 1.05],
+          "icon-image": ["get", "icon"], "icon-anchor": "bottom", "icon-allow-overlap": true,
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 6, 0.65, 10, 0.85, 13, 1, 15, 1.1],
           "symbol-sort-key": ["get", "order"],
           "text-field": ["step", ["zoom"], "", 12.5, ["get", "name"]], "text-font": ["Noto Sans Bold"], "text-size": 11.5,
           "text-anchor": "top", "text-offset": [0, 0.3], "text-max-width": 12, "text-optional": true,
         },
         paint: { "text-color": "#0f172a", "text-halo-color": "#ffffff", "text-halo-width": 1.6 } });
       m.addLayer({ id: "site-hover", type: "symbol", source: "sites", filter: ["==", ["get", "id"], ""],
-        layout: { "icon-image": ["concat", "pin-", ["get", "category"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": 1.25 } });
+        layout: { "icon-image": ["get", "icon"], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": 1.25 } });
       m.addLayer({ id: "site-selected-ring", type: "circle", source: "sites", filter: ["==", ["get", "id"], ""],
         paint: { "circle-radius": 9, "circle-color": "#f59e0b", "circle-opacity": 0.35, "circle-stroke-color": "#f59e0b", "circle-stroke-width": 2 } });
       m.addLayer({ id: "site-selected", type: "symbol", source: "sites", filter: ["==", ["get", "id"], ""],
-        layout: { "icon-image": ["concat", "pin-", ["get", "category"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": 1.45 } });
+        layout: { "icon-image": ["get", "icon"], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": 1.45 } });
 
       m.on("click", "clusters", async (e) => {
         const f = e.features?.[0];
@@ -180,7 +148,7 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect }: {
       type: "FeatureCollection",
       features: placed.map((p, i) => ({
         type: "Feature",
-        properties: { id: p.site.id, category: p.site.category, name: p.site.name.length > 48 ? `${p.site.name.slice(0, 46)}…` : p.site.name, order: i },
+        properties: { id: p.site.id, category: p.site.category, icon: pinImageId(p.site.category, buildingType(p.site)), name: p.site.name.length > 48 ? `${p.site.name.slice(0, 46)}…` : p.site.name, order: i },
         geometry: { type: "Point", coordinates: [p.lng, p.lat] },
       })),
     });

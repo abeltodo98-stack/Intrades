@@ -4,6 +4,7 @@ export type SiteCategory =
   | "refurbishment"
   | "mechanical-electrical"
   | "groundworks"
+  | "cleaning"
   | "other";
 
 export interface Site {
@@ -30,7 +31,36 @@ export const CATEGORY_LABELS: Record<SiteCategory, string> = {
   refurbishment: "Refurbishment and repairs",
   "mechanical-electrical": "M&E installation",
   groundworks: "Demolition and groundworks",
+  cleaning: "Cleaning",
   other: "Other construction",
+};
+
+/** What is being built or worked on, read from a site's notice. Drives the shape of its map pin. */
+export type BuildingType =
+  | "house"
+  | "flats"
+  | "school"
+  | "hospital"
+  | "office"
+  | "industrial"
+  | "heritage"
+  | "leisure"
+  | "bridge"
+  | "road"
+  | "water";
+
+export const BUILDING_TYPE_LABELS: Record<BuildingType, string> = {
+  house: "Houses",
+  flats: "Flats and towers",
+  school: "Schools and colleges",
+  hospital: "Hospitals and health",
+  office: "Offices and other buildings",
+  industrial: "Industrial and depots",
+  heritage: "Heritage and civic",
+  leisure: "Sports and leisure",
+  bridge: "Bridges",
+  road: "Roads and streets",
+  water: "Flood, drainage and water",
 };
 
 export { ALL_TRADES as TRADES } from "./trades.ts";
