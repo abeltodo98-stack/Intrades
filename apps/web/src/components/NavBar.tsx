@@ -16,6 +16,12 @@ const LINKS = [
   { href: "/plans", label: "Premium" },
 ];
 
+// Firm tools shown to the roles that use them (any role can still open them from the address bar).
+const ROLE_LINKS: Record<string, { href: string; label: string }> = {
+  contractor: { href: "/crew", label: "Crew" },
+  "main-contractor": { href: "/my-sites", label: "My sites" },
+};
+
 export function NavBar() {
   const path = usePathname();
   const s = useDemo();
@@ -23,11 +29,14 @@ export function NavBar() {
   usePhoneAlert(fresh.map((f) => f.id), s.alerts.phone, fresh[0]?.name);
   const n = useNetwork();
   const badge: Record<string, number> = { "/work": fresh.length, "/network": s.hydrated ? n.incoming.length : 0, "/messages": s.hydrated ? n.unread.length : 0 };
+  // Firms see their own tools in place of the worker's "My work".
+  const roleLink = s.hydrated && s.profile ? ROLE_LINKS[s.profile.role] : undefined;
+  const links = roleLink ? LINKS.map((l) => (l.href === "/work" ? roleLink : l)) : LINKS;
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-amber-400/20 bg-[linear-gradient(90deg,#0b1220,#111a2e)] px-3 text-white sm:px-5">
+    <header className="print:hidden sticky top-0 z-30 flex h-14 items-center justify-between border-b border-amber-400/20 bg-[linear-gradient(90deg,#0b1220,#111a2e)] px-3 text-white sm:px-5">
       <Link href="/map" className="shrink-0" aria-label="Intrades"><Logo className="max-[400px]:[&>span]:hidden" /></Link>
       <nav className="flex items-center gap-0.5 text-[13px] sm:gap-1 sm:text-sm">
-        {LINKS.map((l) => (
+        {links.map((l) => (
           <Link key={l.href} href={l.href}
             className={`relative whitespace-nowrap rounded-lg ${l.href === "/plans" ? "max-sm:hidden" : ""} px-1.5 py-1.5 transition sm:px-3.5 ${path.startsWith(l.href) ? "bg-white/10 font-semibold text-white ring-1 ring-inset ring-white/10" : "text-slate-400 hover:text-white"}`}>
             {l.href === "/work" ? <><span className="sm:hidden">Work</span><span className="hidden sm:inline">My work</span></> : l.label}
