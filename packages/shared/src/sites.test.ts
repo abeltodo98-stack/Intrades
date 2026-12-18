@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { timeLeft, hasLongRunway, distanceMiles, categoriseCpv, categoriseSite, buildingType, filterSites } from "./sites.ts";
+import { workGroup } from "./types.ts";
+import { timeLeft, hasLongRunway, isLikelyHiring, distanceMiles, categoriseCpv, categoriseSite, buildingType, filterSites } from "./sites.ts";
 import type { Site } from "./types.ts";
 
 const now = new Date("2026-12-14T12:00:00Z");
@@ -20,6 +21,13 @@ test("timeLeft for upcoming and finished sites", () => {
 test("hasLongRunway needs two years left", () => {
   assert.equal(hasLongRunway({ startDate: "2026-01-01", endDate: "2029-01-01" }, now), true);
   assert.equal(hasLongRunway({ startDate: "2026-01-01", endDate: "2028-06-01" }, now), false);
+});
+
+test("isLikelyHiring flags sites about to start or recently started", () => {
+  assert.equal(isLikelyHiring({ startDate: "2027-02-01", endDate: "2028-01-01" }, now), true);
+  assert.equal(isLikelyHiring({ startDate: "2027-09-01", endDate: "2028-01-01" }, now), false);
+  assert.equal(isLikelyHiring({ startDate: "2026-10-01", endDate: "2028-01-01" }, now), true);
+  assert.equal(isLikelyHiring({ startDate: "2025-01-01", endDate: "2028-01-01" }, now), false);
 });
 
 test("distanceMiles London to Birmingham is about 100 miles", () => {
@@ -42,17 +50,24 @@ test("categoriseSite gives cleaning contracts their own category", () => {
 
 test("buildingType reads what is being built", () => {
   const t = (name: string, category: Site["category"] = "building", description = "") => buildingType({ name, category, description });
-  assert.equal(t("Woodlands Primary School expansion"), "school");
-  assert.equal(t("New ward block at St Mary's Hospital"), "hospital");
-  assert.equal(t("Design and build of 24 dwellings"), "house");
-  assert.equal(t("Tower block cladding replacement", "refurbishment"), "flats");
+  assert.equal(t("Woodlands Primary School expansion"), "public");
+  assert.equal(t("New ward block at St Mary's Hospital"), "public");
+  assert.equal(t("Design and build of 24 dwellings"), "homes");
+  assert.equal(t("Tower block cladding replacement", "refurbishment"), "homes");
   assert.equal(t("Steeton footbridge"), "bridge");
   assert.equal(t("Lower Witham embankments", "roads"), "water");
-  assert.equal(t("Union Street car park"), "road");
-  assert.equal(t("Package 3", "roads"), "road");
-  assert.equal(t("Package 3", "mechanical-electrical"), "office");
-  assert.equal(t("Package 3", "other", "Works to the council depot"), "industrial");
+  assert.equal(t("Union Street car park"), "civils");
+  assert.equal(t("Package 3", "roads"), "civils");
+  assert.equal(t("Package 3", "mechanical-electrical"), "commercial");
+  assert.equal(t("Package 3", "other", "Works to the council depot"), "commercial");
+  assert.equal(t("Green Park sports hub"), "leisure");
   assert.equal(t("Cleaning and jetting of drains", "cleaning"), "cleaning");
+});
+
+test("workGroup combines similar categories", () => {
+  assert.equal(workGroup("mechanical-electrical"), "refurb");
+  assert.equal(workGroup("groundworks"), "civils");
+  assert.equal(workGroup("building"), "new-build");
 });
 
 test("filterSites applies radius and sorts by distance", () => {

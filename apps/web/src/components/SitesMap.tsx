@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef } from "react";
 import maplibregl, { type GeoJSONSource, type Map as MLMap } from "maplibre-gl";
-import { buildingType, type BuildingType, type Site, type SiteCategory } from "@intrades/shared";
-import { BUILDING_SHAPES, CATEGORY_COLOURS, drawPin, pinImageId } from "@/lib/pins";
+import { buildingType, isLikelyHiring, workGroup, type BuildingType, type Site, type SiteCategory } from "@intrades/shared";
+import { BUILDING_SHAPES, CATEGORY_COLOURS, GROUP_COLOURS, drawPin, pinImageId, type Highlight } from "@/lib/pins";
+import { WORK_GROUPS } from "@intrades/shared";
 
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
 const UK = { centre: [-2.6, 54.4] as [number, number], zoom: 4.9 };
-const CLUSTER_MAX_ZOOM = 6; // group only at country level; regions and cities show every pin
+const CLUSTER_MAX_ZOOM = 3; // group only when zoomed right out past the whole UK (tiles cluster by whole zoom level, so the UK view at 4.9 shows every pin)
 const CITY_ZOOM = 10.5;
 
 /** Sites sharing one spot (often the same postcode) are fanned out in rings so each can be clicked. */
@@ -45,22 +46,23 @@ function circlePolygon(lat: number, lng: number, miles: number) {
   return { type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: [coords] } };
 }
 
-export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect }: {
+export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect, highlight = null }: {
   sites: Site[];
   centre: { lat: number; lng: number } | null;
   radiusMiles: number | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  highlight?: Highlight;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const ready = useRef(false);
   const me = useRef<maplibregl.Marker | null>(null);
   const onSelectRef = useRef(onSelect);
-  const latest = useRef({ sites, centre, radiusMiles, selectedId });
+  const latest = useRef({ sites, centre, radiusMiles, selectedId, highlight });
   useEffect(() => {
     onSelectRef.current = onSelect;
-    latest.current = { sites, centre, radiusMiles, selectedId };
+    latest.current = { sites, centre, radiusMiles, selectedId, highlight };
   });
 
   useEffect(() => {
@@ -69,7 +71,8 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect }: {
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     m.on("load", () => {
       for (const [cat, colour] of Object.entries(CATEGORY_COLOURS) as [SiteCategory, string][])
-        for (const type of Object.keys(BUILDING_SHAPES) as BuildingType[]) m.addImage(pinImageId(cat, type), drawPin(colour, type), { pixelRatio: 2 });
+        for (const type of Object.keys(BUILDING_SHAPES) as BuildingType[])
+          for (const hiring of [false, true]) m.addImage(pinImageId(cat, type, hiring), drawPin(colour, type, hiring), { pixelRatio: 2 });
 
       m.addSource("radius", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#f59e0b", "fill-opacity": 0.06 } });
@@ -78,13 +81,20 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect }: {
       m.addSource("sites", {
         type: "geojson", data: { type: "FeatureCollection", features: [] },
         cluster: true, clusterRadius: 55, clusterMaxZoom: CLUSTER_MAX_ZOOM,
+        // count of each kind of work inside a cluster, so the bubble can take the main one's colour
+        clusterProperties: Object.fromEntries(WORK_GROUPS.map((g) => [g.id, ["+", ["case", ["==", ["get", "group"], g.id], 1, 0]]])),
       });
-      // Clusters: amber disc with a soft halo, sized by count.
+      // Clusters: a disc in the colour of the kind of work most of its sites are, with a soft halo, sized by count.
+      const ids = WORK_GROUPS.map((g) => g.id);
+      const mainColour = ["case",
+        ...ids.slice(0, -1).flatMap((id) => [["all", ...ids.filter((o) => o !== id).map((o) => [">=", ["get", id], ["get", o]])], GROUP_COLOURS[id]]),
+        GROUP_COLOURS[ids[ids.length - 1]],
+      ] as maplibregl.ExpressionSpecification;
       const size = ["interpolate", ["linear"], ["get", "point_count"], 2, 18, 50, 26, 300, 36] as maplibregl.ExpressionSpecification;
       m.addLayer({ id: "cluster-halo", type: "circle", source: "sites", filter: ["has", "point_count"],
-        paint: { "circle-color": "#f59e0b", "circle-opacity": 0.18, "circle-radius": ["+", size, 9], "circle-blur": 0.2 } });
+        paint: { "circle-color": mainColour, "circle-opacity": 0.22, "circle-radius": ["+", size, 8], "circle-blur": 0.2 } });
       m.addLayer({ id: "clusters", type: "circle", source: "sites", filter: ["has", "point_count"],
-        paint: { "circle-color": "#0f172a", "circle-radius": size, "circle-stroke-color": "#fbbf24", "circle-stroke-width": 2.5 } });
+        paint: { "circle-color": mainColour, "circle-radius": size, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5 } });
       m.addLayer({ id: "cluster-count", type: "symbol", source: "sites", filter: ["has", "point_count"],
         layout: { "text-field": ["concat", ["get", "point_count_abbreviated"], "\njobs"], "text-size": ["interpolate", ["linear"], ["get", "point_count"], 2, 11, 300, 13], "text-font": ["Noto Sans Bold"], "text-line-height": 1.05 },
         paint: { "text-color": "#ffffff" } });
@@ -106,6 +116,16 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect }: {
       m.addLayer({ id: "site-selected", type: "symbol", source: "sites", filter: ["==", ["get", "id"], ""],
         layout: { "icon-image": ["get", "icon"], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": 1.45 } });
 
+      // Pins picked from the map key: never clustered, drawn larger above everything else.
+      m.addSource("highlight", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      m.addLayer({ id: "highlight-pins", type: "symbol", source: "highlight",
+        layout: {
+          "icon-image": ["get", "icon"], "icon-anchor": "bottom", "icon-allow-overlap": true, "text-allow-overlap": false,
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 5, 0.95, 10, 1.25, 14, 1.5],
+          "text-field": ["step", ["zoom"], "", 10.5, ["get", "name"]], "text-font": ["Noto Sans Bold"], "text-size": 12,
+          "text-anchor": "top", "text-offset": [0, 0.3], "text-max-width": 12, "text-optional": true,
+        },
+        paint: { "text-color": "#0f172a", "text-halo-color": "#ffffff", "text-halo-width": 1.8 } }, "site-selected-ring");
       m.on("click", "clusters", async (e) => {
         const f = e.features?.[0];
         if (!f) return;
@@ -125,6 +145,9 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect }: {
       const pick = (e: maplibregl.MapLayerMouseEvent) => { const id = e.features?.[0]?.properties?.id; if (id) onSelectRef.current(id); };
       m.on("click", "site-pins", pick);
       m.on("click", "site-hover", pick);
+      m.on("click", "highlight-pins", pick);
+      m.on("mouseenter", "highlight-pins", () => (m.getCanvas().style.cursor = "pointer"));
+      m.on("mouseleave", "highlight-pins", () => (m.getCanvas().style.cursor = ""));
       m.on("mousemove", "site-pins", (e) => {
         m.getCanvas().style.cursor = "pointer";
         m.setFilter("site-hover", ["==", ["get", "id"], e.features?.[0]?.properties?.id ?? ""]);
@@ -136,6 +159,7 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect }: {
       drawData();
       drawArea(true);
       drawSelected();
+      drawHighlight(false);
     });
     return () => { m.remove(); map.current = null; ready.current = false; };
   }, []);
@@ -148,7 +172,7 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect }: {
       type: "FeatureCollection",
       features: placed.map((p, i) => ({
         type: "Feature",
-        properties: { id: p.site.id, category: p.site.category, icon: pinImageId(p.site.category, buildingType(p.site)), name: p.site.name.length > 48 ? `${p.site.name.slice(0, 46)}…` : p.site.name, order: i },
+        properties: { id: p.site.id, category: p.site.category, group: workGroup(p.site.category), shape: buildingType(p.site), icon: pinImageId(p.site.category, buildingType(p.site), isLikelyHiring(p.site)), name: p.site.name.length > 48 ? `${p.site.name.slice(0, 46)}…` : p.site.name, order: i },
         geometry: { type: "Point", coordinates: [p.lng, p.lat] },
       })),
     });
@@ -195,7 +219,34 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect }: {
     }
   }
 
-  useEffect(drawData, [sites]);
+  /** Fades everything else, draws pins matching the picked map key entry larger on top, and flies to them. */
+  function drawHighlight(fly: boolean) {
+    const m = map.current;
+    if (!m || !ready.current) return;
+    const h = latest.current.highlight;
+    const hit = (s: Site) => !!h && (h.kind === "group" ? workGroup(s.category) === h.id : h.kind === "shape" ? buildingType(s) === h.id : isLikelyHiring(s));
+    const placed = spread(latest.current.sites).filter((p) => hit(p.site));
+    (m.getSource("highlight") as GeoJSONSource).setData({
+      type: "FeatureCollection",
+      features: placed.map((p) => ({
+        type: "Feature",
+        properties: { id: p.site.id, icon: pinImageId(p.site.category, buildingType(p.site), isLikelyHiring(p.site)), name: p.site.name.length > 48 ? `${p.site.name.slice(0, 46)}…` : p.site.name },
+        geometry: { type: "Point", coordinates: [p.lng, p.lat] },
+      })),
+    });
+    const fade = h ? 0.25 : 1;
+    m.setPaintProperty("site-pins", "icon-opacity", fade);
+    m.setPaintProperty("site-pins", "text-opacity", h ? 0 : 1);
+    for (const id of ["clusters", "cluster-count"]) m.setPaintProperty(id, id === "clusters" ? "circle-opacity" : "text-opacity", fade);
+    m.setPaintProperty("clusters", "circle-stroke-opacity", fade);
+    m.setPaintProperty("cluster-halo", "circle-opacity", h ? 0.05 : 0.22);
+    if (!h || !fly || !placed.length) return;
+    const lngs = placed.map((p) => p.lng), lats = placed.map((p) => p.lat);
+    m.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: { top: 80, bottom: 60, left: window.innerWidth >= 768 ? 300 : 40, right: 50 }, maxZoom: 13.5, duration: 1200 });
+  }
+
+  useEffect(() => { drawData(); drawHighlight(false); }, [sites]);
+  useEffect(() => drawHighlight(true), [highlight?.kind, highlight?.id]);
   useEffect(() => drawArea(true), [centre?.lat, centre?.lng, radiusMiles]);
   useEffect(drawSelected, [selectedId]);
 

@@ -2,18 +2,25 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { BUILDING_TYPE_LABELS, CATEGORY_LABELS, JOB_TAGS, buildingType, filterSites, timeLeft, hasLongRunway, type Site, type SiteCategory } from "@intrades/shared";
+import { BUILDING_TYPE_LABELS, CATEGORY_LABELS, WORK_GROUPS, JOB_TAGS, buildingType, isLikelyHiring, filterSites, timeLeft, hasLongRunway, type Site, type SiteCategory } from "@intrades/shared";
 import { TradePicker } from "@/components/TradePicker";
 import { NavBar } from "@/components/NavBar";
 import { RequireAccount } from "@/components/RequireAccount";
 import { SiteDetail } from "@/components/SiteDetail";
 import { MapLegend, PinIcon } from "@/components/MapLegend";
-import { CATEGORY_COLOURS } from "@/lib/pins";
+import { CATEGORY_COLOURS, GROUP_COLOURS, type Highlight } from "@/lib/pins";
 import { useDemo, isPremium } from "@/lib/store";
 import { lookupPostcode, currentPosition, type Place } from "@/lib/geo";
 
 const SitesMap = dynamic(() => import("@/components/SitesMap").then((m) => m.SitesMap), { ssr: false });
 const RADII = [5, 10, 25, 50, 100];
+
+// The user's map choices, kept on this device so the map opens as they left it.
+const SAVED_KEY = "intrades-map-filters-v1";
+interface SavedFilters { place: Place | null; radius: number | null; postcode: string; cats: SiteCategory[]; longOnly: boolean; trades: string[]; tags: string[]; highlight: Highlight }
+function loadSaved(): Partial<SavedFilters> {
+  try { return JSON.parse(localStorage.getItem(SAVED_KEY) ?? "{}"); } catch { return {}; }
+}
 
 export default function MapPage() {
   return <RequireAccount><NavBar /><Finder /></RequireAccount>;
@@ -36,6 +43,29 @@ function Finder() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [view, setView] = useState<"map" | "list">("map");
+  const [highlight, setHighlight] = useState<Highlight>(null);
+  const [restored, setRestored] = useState(false);
+
+  // Restore the last filters and area once, then save every change.
+  useEffect(() => {
+    const v = loadSaved();
+    /* eslint-disable react-hooks/set-state-in-effect -- one-off restore from localStorage after mount */
+    if (v.place !== undefined) setPlace(v.place);
+    if (v.radius !== undefined) setRadius(v.radius);
+    if (v.postcode !== undefined) setPostcode(v.postcode);
+    if (v.cats) setCats(v.cats);
+    if (v.longOnly !== undefined) setLongOnly(v.longOnly);
+    if (v.trades) setTrades(v.trades);
+    if (v.tags) setTags(v.tags);
+    if (v.highlight !== undefined) setHighlight(v.highlight);
+    setRestored(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+  useEffect(() => {
+    if (!restored) return;
+    const v: SavedFilters = { place, radius, postcode, cats, longOnly, trades, tags, highlight };
+    localStorage.setItem(SAVED_KEY, JSON.stringify(v));
+  }, [restored, place, radius, postcode, cats, longOnly, trades, tags, highlight]);
 
   useEffect(() => {
     fetch("/data/sites.json").then((r) => r.json()).then((d) => setAll(d.sites)).catch(() => setLoadError("Couldn't load sites."));
@@ -74,11 +104,18 @@ function Finder() {
             className={`chip text-xs font-semibold ${trades.length + tags.length ? "border-amber-500 bg-amber-400 text-slate-900" : "border-slate-900 bg-white"}`}>
             🛠 Trades{trades.length + tags.length ? ` (${trades.length + tags.length})` : " and job types"}
           </button>
-          {(Object.keys(CATEGORY_LABELS) as SiteCategory[]).map((c) => {
-            const on = cats.includes(c);
-            return <button key={c} type="button" onClick={() => setCats(on ? cats.filter((x) => x !== c) : [...cats, c])}
+          {s.profile?.mainTrade && (() => {
+            const mine = s.profile.mainTrade;
+            const on = trades.length === 1 && trades[0] === mine;
+            return <button type="button" onClick={() => setTrades(on ? [] : [mine])}
+              className={`chip text-xs font-semibold ${on ? "border-amber-500 bg-amber-400 text-slate-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}>
+              ⭐ Needs my trade: {mine}</button>;
+          })()}
+          {WORK_GROUPS.map((g) => {
+            const on = g.categories.every((c) => cats.includes(c));
+            return <button key={g.id} type="button" onClick={() => setCats(on ? cats.filter((x) => !g.categories.includes(x)) : [...new Set([...cats, ...g.categories])])}
               className={`chip text-xs ${on ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white"}`}>
-              <span className="h-2 w-2 rounded-full" style={{ background: CATEGORY_COLOURS[c] }} />{CATEGORY_LABELS[c]}</button>;
+              <span className="h-2 w-2 rounded-full" style={{ background: GROUP_COLOURS[g.id] }} />{g.label}</button>;
           })}
           {premium ? (
             <button type="button" onClick={() => setLongOnly(!longOnly)}
@@ -135,7 +172,8 @@ function Finder() {
               <button key={x.id} onClick={() => { setSelected(x.id); setView("map"); }}
                 className={`group mx-2 mt-2 rounded-xl border p-3.5 text-left transition ${selected === x.id ? "border-amber-300 bg-amber-50/60 ring-4 ring-amber-100" : "border-transparent hover:border-slate-200 hover:bg-white hover:shadow-[0_8px_24px_-16px_rgba(15,23,42,0.35)]"}`}>
                 <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  <span className="inline-flex items-center gap-1.5"><PinIcon type={buildingType(x)} colour={CATEGORY_COLOURS[x.category]} size={18} title={BUILDING_TYPE_LABELS[buildingType(x)]} />{CATEGORY_LABELS[x.category]}</span>
+                  <span className="inline-flex items-center gap-1.5"><PinIcon type={buildingType(x)} colour={CATEGORY_COLOURS[x.category]} size={18} title={BUILDING_TYPE_LABELS[buildingType(x)]} hiring={isLikelyHiring(x)} />{CATEGORY_LABELS[x.category]}
+                    {isLikelyHiring(x) && <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-1.5 py-px text-[10px] normal-case tracking-normal text-green-700"><span className="h-1.5 w-1.5 rounded-full bg-green-500" />Likely hiring</span>}</span>
                   {x.distance != null && <span className="normal-case tracking-normal text-slate-400">{x.distance.toFixed(1)} mi</span>}
                 </div>
                 <div className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug text-slate-900">{x.name}</div>
@@ -150,8 +188,8 @@ function Finder() {
           {results.length > 200 && <p className="p-3 text-center text-sm text-slate-500">Showing the nearest 200. Search a postcode to narrow down.</p>}
         </aside>
         <div className="relative flex-1">
-          <SitesMap sites={results} centre={place} radiusMiles={place ? radius : null} selectedId={selected} onSelect={setSelected} />
-          <MapLegend className="absolute left-3 top-3 z-[5]" />
+          <SitesMap sites={results} centre={place} radiusMiles={place ? radius : null} selectedId={selected} onSelect={setSelected} highlight={highlight} />
+          <MapLegend sites={results} highlight={highlight} onHighlight={setHighlight} className="absolute left-3 top-3 z-[5]" />
           {current && (
             <div className="absolute inset-x-0 bottom-0 z-10 h-[70%] overflow-hidden rounded-t-2xl bg-white shadow-2xl md:inset-y-3 md:left-auto md:right-3 md:h-auto md:w-[400px] md:rounded-2xl">
               <SiteDetail site={current} distance={current.distance} sharing={sharing} onClose={() => setSelected(null)} />

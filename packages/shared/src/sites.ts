@@ -24,15 +24,15 @@ export function categoriseSite(cpvCodes: string[], name: string): SiteCategory {
 // First match wins, so the more specific building types come first.
 const BUILDING_RULES: [BuildingType, RegExp][] = [
   ["bridge", /\b(foot)?bridges?\b|viaduct|underpass/i],
-  ["hospital", /hospital|\bnhs\b|health ?(care|centre)|clinic|\bgp\b|surgery|medical|maternity|care home|\bwards?\b|aseptic|mental|place of safety/i],
-  ["school", /school|academy|college|universit|nursery|education|classroom|campus|pupil|sixth form/i],
-  ["heritage", /church|cathedral|chapel|castle|heritage|listed building|grade ii|historic|museum|town hall|guildhall|library|abbey|memorial|stonework/i],
+  ["public", /hospital|\bnhs\b|health ?(care|centre)|clinic|\bgp\b|surgery|medical|maternity|care home|\bwards?\b|aseptic|mental|place of safety/i],
+  ["public", /school|academy|college|universit|nursery|education|classroom|campus|pupil|sixth form/i],
+  ["public", /church|cathedral|chapel|castle|heritage|listed building|grade ii|historic|museum|town hall|guildhall|library|abbey|memorial|stonework/i],
   ["leisure", /leisure|sports?\b|swimming|\bpools?\b|\bgym|pavilion|stadium|playing field|games area|\bmuga\b|pitch(es)?\b|theatre|cinema|playground|play area|community (centre|hall)/i],
   ["water", /flood|tidal|river|culvert|drain|sewer|weir|embankment|reservoir|outfall|sea wall|coast|pumping station|water main|wastewater|jetting|canal|dock|harbour|lock gate|barrier/i],
-  ["flats", /\bflats\b|apartment|tower block|high[- ]rise|\btowers?\b|storey|student accommodation|\bblocks?\b/i],
-  ["house", /housing|\bhomes?\b|houses|dwelling|bungalow|residential|council propert|void propert|vacant propert/i],
-  ["industrial", /warehouse|depot|factory|industrial|workshop|\bplant\b|recycling|\bwaste|hangar|boiler house|substation|energy centre|incinerat/i],
-  ["road", /\broads?\b|highway|carriageway|junction|footway|footpath|resurfac|cycle ?(way|lane|route|path)|traffic|street|pavement|car park|parking|roundabout|public realm|road marking|bus (lane|station|stop)|\ba\d{1,4}\b|\bm\d{1,2}\b/i],
+  ["homes", /\bflats\b|apartment|tower block|high[- ]rise|\btowers?\b|storey|student accommodation|\bblocks?\b/i],
+  ["homes", /housing|\bhomes?\b|houses|dwelling|bungalow|residential|council propert|void propert|vacant propert/i],
+  ["commercial", /warehouse|depot|factory|industrial|workshop|\bplant\b|recycling|\bwaste|hangar|boiler house|substation|energy centre|incinerat/i],
+  ["civils", /\broads?\b|highway|carriageway|junction|footway|footpath|resurfac|cycle ?(way|lane|route|path)|traffic|street|pavement|car park|parking|roundabout|public realm|road marking|bus (lane|station|stop)|\ba\d{1,4}\b|\bm\d{1,2}\b/i],
 ];
 
 /** What a site is building, read from its name (then description), so its pin can take that shape. */
@@ -41,7 +41,7 @@ export function buildingType(site: Pick<Site, "category" | "name" | "description
   for (const text of [site.name, site.description]) {
     for (const [type, pattern] of BUILDING_RULES) if (pattern.test(text)) return type;
   }
-  return site.category === "roads" ? "road" : "office";
+  return site.category === "roads" || site.category === "groundworks" ? "civils" : "commercial";
 }
 
 export interface TimeLeft {
@@ -79,6 +79,17 @@ export function timeLeft(site: Pick<Site, "startDate" | "endDate">, now: Date = 
       label: `Starts in ${describeDuration(daysUntilStart)}`,
     };
   return { status: "active", totalDays, daysLeft, daysUntilStart: 0, label: `${describeDuration(daysLeft)} left` };
+}
+
+/**
+ * Public notices don't say who is hiring, so this flags sites in the phase when crews are usually taken on:
+ * starting within the next 3 months, or started in the last 6 months. Replaced by real job posts once contractors list sites.
+ */
+export function isLikelyHiring(site: Pick<Site, "startDate" | "endDate">, now: Date = new Date()): boolean {
+  const t = timeLeft(site, now);
+  if (t.status === "upcoming") return t.daysUntilStart <= 90;
+  if (t.status !== "active") return false;
+  return t.totalDays - t.daysLeft <= 183;
 }
 
 /** Sites with at least two years of work remaining (premium filter). */
