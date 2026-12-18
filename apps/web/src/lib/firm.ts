@@ -139,10 +139,27 @@ function read(): FirmState {
     s = EMPTY;
   }
   if (!s.seeded) s = seed();
+  s = moveDemoSite(s);
   if (s.checkInDay !== isoDay(new Date())) s = { ...s, checkInDay: isoDay(new Date()), checkIns: todaysCheckIns(s.workers), rollCalls: s.rollCalls };
   cache = s;
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* full storage: keep it in memory */ }
   return cache;
+}
+
+/** The live demo site everyone can be put on through "View as": a made-up housing block in Canary Wharf. */
+export const DEMO_SITE = { name: "Dockside Quarter, Block C (Canary Wharf)", postcode: "E14 9SH", lat: 51.5027, lng: -0.0153, client: "Dockside Quarter Homes (demo)" };
+
+/** Older demo data called the first site "Canal Wharf homes": move it to Canary Wharf. */
+function moveDemoSite(s: FirmState): FirmState {
+  const st0 = s.sites.find((x) => x.id === "st0");
+  if (!st0 || st0.name === DEMO_SITE.name) return s;
+  const old = st0.name;
+  return {
+    ...s,
+    sites: s.sites.map((x) => (x.id === "st0" ? { ...x, ...DEMO_SITE } : x)),
+    offers: s.offers.map((o) => (o.site === old ? { ...o, site: DEMO_SITE.name, postcode: DEMO_SITE.postcode } : o)),
+    crew: s.crew.map((c) => (c.site.startsWith("Canal Wharf") ? { ...c, site: "Dockside Quarter, Canary Wharf" } : c)),
+  };
 }
 
 export function updateFirm(fn: (s: FirmState) => FirmState) {
@@ -230,7 +247,7 @@ function seed(): FirmState {
     return {
       id: `cw${i}`, name: name(), trade, phone: phone(), homePostcode: `${a.pc}${"ABDEFGHJ"[i % 8]}${"PQRSTUWX"[(i * 3) % 8]}`,
       lat: a.lat + (r() - 0.5) * 0.02, lng: a.lng + (r() - 0.5) * 0.03,
-      status, site: status === "on-site" ? pick(["Canal Wharf homes", "Northfield Primary extension", "Brent Cross Phase 4"]) : "", freeFrom: status === "free-from" ? inDays(free) : "",
+      status, site: status === "on-site" ? pick(["Dockside Quarter, Canary Wharf", "Northfield Primary extension", "Brent Cross Phase 4"]) : "", freeFrom: status === "free-from" ? inDays(free) : "",
       cscsCard: trade === "General labourer" ? "Green (Labourer)" : "Blue (Skilled worker)",
       tickets: tix.map((t, j) => ({ name: t === "CSCS" ? "CSCS card" : t, expiry: inDays(ticketExpiry[(i * 5 + j * 7) % ticketExpiry.length]) })),
       dayRate: trade === "General labourer" ? 140 + Math.round(r() * 3) * 10 : 190 + Math.round(r() * 6) * 10,
@@ -238,7 +255,7 @@ function seed(): FirmState {
   });
 
   const offers: JobOffer[] = [{
-    id: "of0", site: "Canal Wharf homes, Block C", postcode: "E14 9GE", trade: "Dryliner", start: inDays(-10), weeks: 6, dayRate: 220,
+    id: "of0", site: DEMO_SITE.name, postcode: DEMO_SITE.postcode, trade: "Dryliner", start: inDays(-10), weeks: 6, dayRate: 220,
     note: "Metal stud and board on levels 3 to 5. 7:30 start, parking on site.", sentAt: new Date(Date.now() - 12 * 86_400_000).toISOString(),
     replies: [{ workerId: "cw1", status: "accepted", at: new Date(Date.now() - 11 * 86_400_000).toISOString() }, { workerId: "cw2", status: "declined", at: new Date(Date.now() - 11 * 86_400_000).toISOString() }],
   }];
@@ -246,7 +263,7 @@ function seed(): FirmState {
   // Principal contractor's sites (made up for the demo)
   const sites: ManagedSite[] = [
     {
-      id: "st0", name: "Canal Wharf homes, Block C", postcode: "E14 9GE", lat: 51.5005, lng: -0.0185, client: "Tower Hamlets Homes (demo)",
+      id: "st0", ...DEMO_SITE,
       startDate: inDays(-210), endDate: inDays(480),
       trades: [["Dryliner", 6], ["Electrician", 4], ["Plumber", 3], ["Bricklayer", 4], ["Scaffolder", 2], ["Carpenter", 3], ["General labourer", 5], ["Fire stopping installer", 2], ["Gateman / Banksman", 1], ["Site manager", 1]].map(([trade, needed]) => ({ trade: trade as string, needed: needed as number })),
     },

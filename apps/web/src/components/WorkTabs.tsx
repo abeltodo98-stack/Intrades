@@ -15,6 +15,7 @@ export function WorkTabs() {
     { href: "/work", label: "Applications", badge: live || null },
     { href: "/work/timesheet", label: onSite ? "🟢 Timesheet" : "Timesheet", badge: null },
     { href: "/work/alerts", label: "Alerts", badge: fresh.length || null },
+    { href: "/site", label: "Site today", badge: null },
     { href: "/hub", label: "Snags and safety", badge: null },
   ];
   return (

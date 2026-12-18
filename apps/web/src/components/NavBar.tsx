@@ -12,6 +12,7 @@ import { useAlerts } from "@/lib/sites";
 const LINKS = [
   { href: "/map", label: "Sites" },
   { href: "/work", label: "My work" },
+  { href: "/site", label: "Site" },
   { href: "/hub", label: "Q&S" },
   { href: "/network", label: "Network" },
   { href: "/messages", label: "Inbox" },

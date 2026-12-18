@@ -6,3 +6,4 @@ export * from "./worker.ts";
 export * from "./firm.ts";
 export * from "./staff.ts";
 export * from "./quality.ts";
+export * from "./siteops.ts";

@@ -9,6 +9,7 @@ import { staffRole } from "@intrades/shared";
 import { useDemo, update, activeRole, currentHat, type Profile } from "@/lib/store";
 import { useTeam } from "@/lib/team";
 import { rememberHubAs } from "@/lib/hubViewer";
+import { putMeOnDemoSite } from "@/lib/demoSite";
 
 export function DemoSwitcher() {
   const s = useDemo();
@@ -28,6 +29,12 @@ export function DemoSwitcher() {
     rememberHubAs(m ? m[1] : null, null);
     router.push(to);
   };
+  /** Demo: put this account on the Canary Wharf site, then open it in the chosen role. */
+  const onSite = (role: Profile["role"], to: string, asId?: string) => {
+    putMeOnDemoSite(s);
+    be(role, null, to);
+    if (asId) rememberHubAs(asId, null);
+  };
   const role = activeRole(s);
   const subOwn = s.profile.role === "contractor" && currentHat(s) === "operative";
   const now = subOwn ? "Subcontractor's own profile" : role === "tradesperson" ? "Operative" : role === "contractor" ? "Subcontractor" : "Principal contractor";
@@ -38,6 +45,12 @@ export function DemoSwitcher() {
         <div className="mb-2 max-h-[70vh] w-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 text-slate-900 shadow-2xl">
           <div className="flex items-center justify-between px-3 py-1"><b className="text-sm">View as</b><button className="text-sm text-slate-500" onClick={() => setOpen(false)}>✕</button></div>
           <p className="px-3 pb-1 text-xs text-slate-500">Demo access: switch freely, no checks or limits.</p>
+          <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Live site: Canary Wharf</p>
+          <p className="px-3 pb-1 text-xs text-slate-500">Puts you on Dockside Quarter, Block C: job accepted, inducted, clocked in today.</p>
+          <Btn title="Operative on site" sub="Briefing, timesheet, snags, welfare" onClick={() => onSite("tradesperson", "/site")} />
+          <Btn title="Subcontractor on site" sub="Bookings, labour forecast, daywork, payments" onClick={() => onSite("contractor", "/site")} />
+          {t.seats.filter((x) => x.siteIds.includes("st0") && /^(site-manager|logistics-manager|quantity-surveyor|qc-inspector|hs-manager)$/.test(x.roleId)).map((x) => <Btn key={"cw" + x.id} title={`${staffRole(x.roleId)?.title}: ${x.name}`} sub={/qc|hs-/.test(x.roleId) ? "Quality and safety hub" : "Running the site"} onClick={() => onSite("main-contractor", /qc|hs-/.test(x.roleId) ? `/hub?as=${x.id}` : `/site?as=${x.id}`, x.id)} />)}
+          <Btn title="Principal contractor (admin)" sub="Site dashboard, roll call, team" onClick={() => onSite("main-contractor", "/my-sites/st0")} />
           <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Accounts</p>
           <Btn on={s.profile.role === "tradesperson"} title="Operative" sub="Profile, jobs, timesheets, network" onClick={() => be("tradesperson", null, "/work")} />
           <Btn on={s.profile.role === "contractor" && !subOwn} title="Subcontractor" sub="Crew, job offers, compliance packs" onClick={() => be("contractor", null, "/crew")} />
