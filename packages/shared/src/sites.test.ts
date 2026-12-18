@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { timeLeft, hasLongRunway, distanceMiles, categoriseCpv, filterSites } from "./sites.ts";
+import { timeLeft, hasLongRunway, distanceMiles, categoriseCpv, categoriseSite, buildingType, filterSites } from "./sites.ts";
 import type { Site } from "./types.ts";
 
 const now = new Date("2026-12-14T12:00:00Z");
@@ -32,6 +32,26 @@ test("categoriseCpv", () => {
   assert.equal(categoriseCpv(["45210000"]), "building");
   assert.equal(categoriseCpv(["45310000"]), "mechanical-electrical");
   assert.equal(categoriseCpv(["45453000"]), "refurbishment");
+});
+
+test("categoriseSite gives cleaning contracts their own category", () => {
+  assert.equal(categoriseSite(["45453000"], "Window Cleaning and Gutter Clearance"), "cleaning");
+  assert.equal(categoriseSite(["45210000"], "Aseptic cleanroom fit-out"), "building");
+  assert.equal(categoriseSite(["45233000"], "A38 resurfacing"), "roads");
+});
+
+test("buildingType reads what is being built", () => {
+  const t = (name: string, category: Site["category"] = "building", description = "") => buildingType({ name, category, description });
+  assert.equal(t("Woodlands Primary School expansion"), "school");
+  assert.equal(t("New ward block at St Mary's Hospital"), "hospital");
+  assert.equal(t("Design and build of 24 dwellings"), "house");
+  assert.equal(t("Tower block cladding replacement", "refurbishment"), "flats");
+  assert.equal(t("Steeton footbridge"), "bridge");
+  assert.equal(t("Lower Witham embankments", "roads"), "water");
+  assert.equal(t("Union Street car park"), "road");
+  assert.equal(t("Package 3", "roads"), "road");
+  assert.equal(t("Package 3", "mechanical-electrical"), "office");
+  assert.equal(t("Package 3", "other", "Works to the council depot"), "industrial");
 });
 
 test("filterSites applies radius and sorts by distance", () => {

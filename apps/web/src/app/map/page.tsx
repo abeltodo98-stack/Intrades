@@ -2,12 +2,13 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { CATEGORY_LABELS, JOB_TAGS, filterSites, timeLeft, hasLongRunway, type Site, type SiteCategory } from "@intrades/shared";
+import { BUILDING_TYPE_LABELS, CATEGORY_LABELS, JOB_TAGS, buildingType, filterSites, timeLeft, hasLongRunway, type Site, type SiteCategory } from "@intrades/shared";
 import { TradePicker } from "@/components/TradePicker";
 import { NavBar } from "@/components/NavBar";
 import { RequireAccount } from "@/components/RequireAccount";
 import { SiteDetail } from "@/components/SiteDetail";
-import { CATEGORY_COLOURS } from "@/components/SitesMap";
+import { MapLegend, PinIcon } from "@/components/MapLegend";
+import { CATEGORY_COLOURS } from "@/lib/pins";
 import { useDemo, isPremium } from "@/lib/store";
 import { lookupPostcode, currentPosition, type Place } from "@/lib/geo";
 
@@ -134,7 +135,7 @@ function Finder() {
               <button key={x.id} onClick={() => { setSelected(x.id); setView("map"); }}
                 className={`group mx-2 mt-2 rounded-xl border p-3.5 text-left transition ${selected === x.id ? "border-amber-300 bg-amber-50/60 ring-4 ring-amber-100" : "border-transparent hover:border-slate-200 hover:bg-white hover:shadow-[0_8px_24px_-16px_rgba(15,23,42,0.35)]"}`}>
                 <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: CATEGORY_COLOURS[x.category] }} />{CATEGORY_LABELS[x.category]}</span>
+                  <span className="inline-flex items-center gap-1.5"><PinIcon type={buildingType(x)} colour={CATEGORY_COLOURS[x.category]} size={18} title={BUILDING_TYPE_LABELS[buildingType(x)]} />{CATEGORY_LABELS[x.category]}</span>
                   {x.distance != null && <span className="normal-case tracking-normal text-slate-400">{x.distance.toFixed(1)} mi</span>}
                 </div>
                 <div className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug text-slate-900">{x.name}</div>
@@ -150,6 +151,7 @@ function Finder() {
         </aside>
         <div className="relative flex-1">
           <SitesMap sites={results} centre={place} radiusMiles={place ? radius : null} selectedId={selected} onSelect={setSelected} />
+          <MapLegend className="absolute left-3 top-3 z-[5]" />
           {current && (
             <div className="absolute inset-x-0 bottom-0 z-10 h-[70%] overflow-hidden rounded-t-2xl bg-white shadow-2xl md:inset-y-3 md:left-auto md:right-3 md:h-auto md:w-[400px] md:rounded-2xl">
               <SiteDetail site={current} distance={current.distance} sharing={sharing} onClose={() => setSelected(null)} />

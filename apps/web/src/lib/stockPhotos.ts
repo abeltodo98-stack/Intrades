@@ -13,7 +13,7 @@ export interface StockPhoto {
   photoUrl: string;
 }
 
-const PHOTOS: Record<Exclude<SiteCategory, "other">, StockPhoto[]> = {
+const PHOTOS: Record<Exclude<SiteCategory, "other" | "cleaning">, StockPhoto[]> = {
   "building": [
     {
       "id": "TBzjhks3G48",
@@ -356,6 +356,7 @@ const PHOTOS: Record<Exclude<SiteCategory, "other">, StockPhoto[]> = {
 
 /** "Other" jobs get a mix of general building-site views. */
 export function photosFor(category: SiteCategory): StockPhoto[] {
+  if (category === "cleaning") return PHOTOS.refurbishment;
   if (category === "other") return [...PHOTOS.building, ...PHOTOS["mechanical-electrical"]];
   return PHOTOS[category] ?? PHOTOS.building;
 }

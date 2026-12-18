@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
-import { CATEGORY_LABELS, formatDate, timeLeft, describeDuration, hasLongRunway, likelyTrades, siteTags, type Site } from "@intrades/shared";
+import { BUILDING_TYPE_LABELS, buildingType, CATEGORY_LABELS, formatDate, timeLeft, describeDuration, hasLongRunway, likelyTrades, siteTags, type Site } from "@intrades/shared";
 import { useDemo, update, isPremium } from "@/lib/store";
-import { CATEGORY_COLOURS } from "./SitesMap";
+import { CATEGORY_COLOURS } from "@/lib/pins";
 import { SitePhoto } from "./SitePhoto";
+import { PinIcon } from "./MapLegend";
 
 
 export function SiteDetail({ site, distance, sharing = 0, onClose }: { site: Site; distance: number | null; sharing?: number; onClose: () => void }) {
@@ -19,8 +20,8 @@ export function SiteDetail({ site, distance, sharing = 0, onClose }: { site: Sit
       <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-4">
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ background: CATEGORY_COLOURS[site.category] }} />
-            {CATEGORY_LABELS[site.category]}
+            <PinIcon type={buildingType(site)} colour={CATEGORY_COLOURS[site.category]} size={20} />
+            {CATEGORY_LABELS[site.category]} · {BUILDING_TYPE_LABELS[buildingType(site)]}
           </span>
           <h2 className="mt-1 text-lg font-bold leading-snug">{site.name}</h2>
           <p className="text-sm text-slate-600">{site.postcode}{distance != null && ` · ${distance.toFixed(1)} miles away`}</p>
