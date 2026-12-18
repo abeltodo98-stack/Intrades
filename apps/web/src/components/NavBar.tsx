@@ -10,16 +10,24 @@ const LINKS = [
   { href: "/plans", label: "Premium" },
 ];
 
+// Firm tools shown to the roles that use them (any role can still open them from the address bar).
+const ROLE_LINKS: Record<string, { href: string; label: string }> = {
+  contractor: { href: "/crew", label: "Crew" },
+  "main-contractor": { href: "/my-sites", label: "My sites" },
+};
+
 export function NavBar() {
   const path = usePathname();
   const s = useDemo();
+  const roleLink = s.hydrated && s.profile ? ROLE_LINKS[s.profile.role] : undefined;
+  const links = roleLink ? [LINKS[0], roleLink, ...LINKS.slice(1)] : LINKS;
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-amber-400/20 bg-[linear-gradient(90deg,#0b1220,#111a2e)] px-3 text-white sm:px-5">
+    <header className="print:hidden sticky top-0 z-30 flex h-14 items-center justify-between border-b border-amber-400/20 bg-[linear-gradient(90deg,#0b1220,#111a2e)] px-3 text-white sm:px-5">
       <Link href="/map" className="shrink-0"><Logo /></Link>
       <nav className="flex items-center gap-0.5 text-[13px] sm:gap-1 sm:text-sm">
-        {LINKS.map((l) => (
+        {links.map((l) => (
           <Link key={l.href} href={l.href}
-            className={`rounded-lg px-2.5 py-1.5 transition sm:px-3.5 ${path.startsWith(l.href) ? "bg-white/10 font-semibold text-white ring-1 ring-inset ring-white/10" : "text-slate-400 hover:text-white"}`}>
+            className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 transition sm:px-3.5 ${path.startsWith(l.href) ? "bg-white/10 font-semibold text-white ring-1 ring-inset ring-white/10" : "text-slate-400 hover:text-white"}`}>
             {l.label}
           </Link>
         ))}

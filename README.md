@@ -46,5 +46,6 @@ Site data comes from [Contracts Finder](https://www.contractsfinder.service.gov.
 ## Demo-only parts to replace
 
 - `apps/web/src/lib/store.ts`: localStorage account and profile, to be replaced by Supabase Auth and Postgres.
+- `apps/web/src/lib/firm.ts`: localStorage crew, job offers, compliance packs, managed sites, check-ins and roll calls for the firm tools (`/crew`, `/my-sites`), seeded with made-up people. Offer replies and check-ins are simulated.
 - Plans page: no payment is taken; Stripe and RevenueCat come in phase 4.
 - Trade packages on a site are shown as frozen placeholders until contractors join.
