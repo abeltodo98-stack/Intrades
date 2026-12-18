@@ -43,6 +43,18 @@ Street imagery is often a few years old, so it can show the plot before building
 
 `/hub` gives each person their own slice: operatives (snags to fix with a photo, toolbox talks to sign, live permits), QC (fixes to check, ITPs and hold points, handover packs), H&S (permits to work, incidents with a RIDDOR check, scored audits, equipment, fire and first aid checks) and managers (open issues by subcontractor and zone, overdue items, trends, the weekly client report). Every floor, zone and room has a QR code (`/hub/print?doc=qr`); scanning it opens `/q/<code>` for that spot. The rules (permit clashes, hold points, RIDDOR deadlines, inspection intervals, handover readiness) are in `packages/shared/src/quality.ts` with tests.
 
+## Jobs
+
+`/jobs` is where operatives find real shifts, and the map shows them as green day-rate tags (red for short notice) on top of the site pins. Each post has the day rate, start date and time, duration, places left, tickets needed, parking and the nearest station.
+
+- **Saved searches** ("Electrician, 15 miles of SE1, £200+ a day") alert with a badge and a phone notification when a new match is posted.
+- **Travel time**: filter the map or jobs by minutes by car or public transport instead of miles. Times are estimates from distance; each job links to the exact route.
+- **Short notice** (`/jobs/urgent`): posts starting today or tomorrow go first to operatives who are available now and within 10 miles, then to everyone after 30 minutes.
+- **Quick hire**: apply, offer, accept, a 5-minute induction and a gate pass with a QR code, all in the app, so someone can start the next morning. Firms post jobs and run the same steps from `/jobs/post`.
+- **Pay ratings** (`/jobs/pay`): operatives with confirmed time on a firm's site rate whether it paid on time. A verdict shows after 3 ratings; firms see turn-up records on applicants in return.
+
+The rules are in `packages/shared/src/jobs.ts` with tests.
+
 ## Running the site
 
 `/site` covers the day-to-day running of a site, each person seeing their own slice: operatives (the 6am briefing in their language, weather warnings, welfare, toolbox talks), subcontractors (book gate slots, crane lifts and the hoist, post next week's headcount, daywork sheets, payment applications), logistics (approve bookings, see clashes and lifts at wind risk), site managers (daily plan by zone, the briefing, shortfalls, signing daywork, concerns) and QS/commercial (valuations with retention and CIS, Construction Act notice dates, variations). The rules (booking clashes, labour gaps, daywork totals, valuations and CIS, payment dates, weather limits, welfare scores) are in `packages/shared/src/siteops.ts` with tests.
@@ -62,6 +74,7 @@ Site data comes from [Contracts Finder](https://www.contractsfinder.service.gov.
 - `apps/web/src/lib/team.ts`: localStorage staff seats, visitors, site diary, inspections and snags, spot-checks, deliveries and toolbox talks for a principal contractor's team (`/team`, `/team/view/[id]`), seeded with a made-up company.
 - `apps/web/src/lib/quality.ts`: localStorage QR locations, inspection and test plans and sign-offs, certificates, permits to work, incidents, audits, equipment and fire/first aid checks and the audit trail for the quality and safety hub (`/hub`, `/q/[id]`, `/hub/print`), seeded with made-up records. Snags live with the team's issues in `team.ts`. The offline queue only simulates syncing; `public/sw.js` keeps opened pages working with no signal.
 - `apps/web/src/lib/siteops.ts`: localStorage daily plans, briefings, bookings, labour forecasts, daywork, variations, payment applications, CIS statuses, welfare ratings and concerns for `/site`, seeded with made-up data. The 6am push, HMRC CIS verification and translation of free text are simulated. `apps/web/src/lib/demoSite.ts` puts the demo user on the Canary Wharf site.
+- `apps/web/src/lib/jobs.ts`: localStorage job posts, saved searches, quick hires, applicants and pay ratings. Job posts and pay ratings are made up and placed on real sites from the map data; applicants on a firm's own posts are made-up people, and the firm's replies are simulated.
 - `apps/web/src/lib/companies.ts`: the Companies House check (subcontractors verify their company and that they are a director) is simulated; the real build calls the Companies House API from the server.
 - `apps/web/src/components/DemoSwitcher.tsx`: the "View as" button that jumps between every account type and staff login with no checks. Demo only: remove before launch.
 - Plans page: no payment is taken; Stripe and RevenueCat come in phase 4.

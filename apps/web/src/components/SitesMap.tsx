@@ -46,8 +46,14 @@ function circlePolygon(lat: number, lng: number, miles: number) {
   return { type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: [coords] } };
 }
 
-export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect, highlight = null }: {
+/** A job post on the map: a day-rate tag, red when it starts within two days. */
+export interface JobPin { id: string; lat: number; lng: number; dayRate: number; urgent: boolean; title: string }
+
+export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect, highlight = null, jobs = [], selectedJobId = null, onSelectJob }: {
   sites: Site[];
+  jobs?: JobPin[];
+  selectedJobId?: string | null;
+  onSelectJob?: (id: string) => void;
   centre: { lat: number; lng: number } | null;
   radiusMiles: number | null;
   selectedId: string | null;
@@ -59,10 +65,12 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect, hig
   const ready = useRef(false);
   const me = useRef<maplibregl.Marker | null>(null);
   const onSelectRef = useRef(onSelect);
-  const latest = useRef({ sites, centre, radiusMiles, selectedId, highlight });
+  const onSelectJobRef = useRef(onSelectJob);
+  const latest = useRef({ sites, centre, radiusMiles, selectedId, highlight, jobs, selectedJobId });
   useEffect(() => {
     onSelectRef.current = onSelect;
-    latest.current = { sites, centre, radiusMiles, selectedId, highlight };
+    onSelectJobRef.current = onSelectJob;
+    latest.current = { sites, centre, radiusMiles, selectedId, highlight, jobs, selectedJobId };
   });
 
   useEffect(() => {
@@ -126,6 +134,24 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect, hig
           "text-anchor": "top", "text-offset": [0, 0.3], "text-max-width": 12, "text-optional": true,
         },
         paint: { "text-color": "#0f172a", "text-halo-color": "#ffffff", "text-halo-width": 1.8 } }, "site-selected-ring");
+      // Job posts: a tag with the day rate on top of the site pins. Red for short notice.
+      m.addSource("jobs", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      m.addLayer({ id: "job-tags", type: "circle", source: "jobs",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 5, 7.5, 9, 9, 16, 13, 20],
+          "circle-color": ["case", ["get", "urgent"], "#dc2626", "#16a34a"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 2,
+          "circle-translate": [10, -30], "circle-translate-anchor": "viewport",
+        } });
+      m.addLayer({ id: "job-tag-text", type: "symbol", source: "jobs", minzoom: 7.5,
+        layout: { "text-field": ["concat", "£", ["get", "rate"]], "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 8, 10, 13, 12.5], "text-allow-overlap": true, "text-ignore-placement": true },
+        paint: { "text-color": "#ffffff", "text-translate": [10, -30], "text-translate-anchor": "viewport" } });
+      m.addLayer({ id: "job-selected", type: "circle", source: "jobs", filter: ["==", ["get", "id"], ""],
+        paint: { "circle-radius": 22, "circle-color": "#f59e0b", "circle-opacity": 0.3, "circle-stroke-color": "#f59e0b", "circle-stroke-width": 2, "circle-translate": [10, -30], "circle-translate-anchor": "viewport" } }, "job-tags");
+      const pickJob = (e: maplibregl.MapLayerMouseEvent) => { const id = e.features?.[0]?.properties?.id; if (id) { e.preventDefault(); onSelectJobRef.current?.(id); } };
+      m.on("click", "job-tags", pickJob);
+      m.on("mouseenter", "job-tags", () => (m.getCanvas().style.cursor = "pointer"));
+      m.on("mouseleave", "job-tags", () => (m.getCanvas().style.cursor = ""));
+
       m.on("click", "clusters", async (e) => {
         const f = e.features?.[0];
         if (!f) return;
@@ -142,7 +168,7 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect, hig
         const centreOf: [number, number] = [city.reduce((a, q) => a + q[0], 0) / city.length, city.reduce((a, q) => a + q[1], 0) / city.length];
         m.flyTo({ center: centreOf, zoom: CITY_ZOOM, speed: 1.6, essential: true });
       });
-      const pick = (e: maplibregl.MapLayerMouseEvent) => { const id = e.features?.[0]?.properties?.id; if (id) onSelectRef.current(id); };
+      const pick = (e: maplibregl.MapLayerMouseEvent) => { if (e.defaultPrevented) return; const id = e.features?.[0]?.properties?.id; if (id) onSelectRef.current(id); };
       m.on("click", "site-pins", pick);
       m.on("click", "site-hover", pick);
       m.on("click", "highlight-pins", pick);
@@ -160,6 +186,7 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect, hig
       drawArea(true);
       drawSelected();
       drawHighlight(false);
+      drawJobs();
     });
     return () => { m.remove(); map.current = null; ready.current = false; };
   }, []);
@@ -245,7 +272,22 @@ export function SitesMap({ sites, centre, radiusMiles, selectedId, onSelect, hig
     m.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: { top: 80, bottom: 60, left: window.innerWidth >= 768 ? 300 : 40, right: 50 }, maxZoom: 13.5, duration: 1200 });
   }
 
+  function drawJobs() {
+    const m = map.current;
+    if (!m || !ready.current) return;
+    const { jobs: list, selectedJobId: sel } = latest.current;
+    (m.getSource("jobs") as GeoJSONSource).setData({
+      type: "FeatureCollection",
+      features: list.map((j) => ({ type: "Feature", properties: { id: j.id, rate: j.dayRate, urgent: j.urgent }, geometry: { type: "Point", coordinates: [j.lng, j.lat] } })),
+    });
+    m.setFilter("job-selected", ["==", ["get", "id"], sel ?? ""]);
+    const j = list.find((x) => x.id === sel);
+    if (j && (m.getZoom() < 12 || !m.getBounds().contains([j.lng, j.lat])))
+      m.flyTo({ center: [j.lng, j.lat], zoom: Math.max(m.getZoom(), 13), speed: 1.6, offset: [window.innerWidth >= 768 ? -180 : 0, 0] });
+  }
+
   useEffect(() => { drawData(); drawHighlight(false); }, [sites]);
+  useEffect(drawJobs, [jobs, selectedJobId]);
   useEffect(() => drawHighlight(true), [highlight?.kind, highlight?.id]);
   useEffect(() => drawArea(true), [centre?.lat, centre?.lng, radiusMiles]);
   useEffect(drawSelected, [selectedId]);
