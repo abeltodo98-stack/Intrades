@@ -39,6 +39,10 @@ Each site panel shows two things:
 
 Street imagery is often a few years old, so it can show the plot before building started.
 
+## Quality and safety hub
+
+`/hub` gives each person their own slice: operatives (snags to fix with a photo, toolbox talks to sign, live permits), QC (fixes to check, ITPs and hold points, handover packs), H&S (permits to work, incidents with a RIDDOR check, scored audits, equipment, fire and first aid checks) and managers (open issues by subcontractor and zone, overdue items, trends, the weekly client report). Every floor, zone and room has a QR code (`/hub/print?doc=qr`); scanning it opens `/q/<code>` for that spot. The rules (permit clashes, hold points, RIDDOR deadlines, inspection intervals, handover readiness) are in `packages/shared/src/quality.ts` with tests.
+
 ## Data
 
 Site data comes from [Contracts Finder](https://www.contractsfinder.service.gov.uk/) under the Open Government Licence v3.0: awarded contracts with construction work codes (CPV 45), a location, and an end date in the future. Frameworks and call-off arrangements are skipped. The location is the postcode in the notice, which is sometimes the client's office rather than the site.
@@ -48,6 +52,7 @@ Site data comes from [Contracts Finder](https://www.contractsfinder.service.gov.
 - `apps/web/src/lib/store.ts`: localStorage account and profile, to be replaced by Supabase Auth and Postgres.
 - `apps/web/src/lib/firm.ts`: localStorage crew, job offers, compliance packs, managed sites, check-ins and roll calls for the firm tools (`/crew`, `/my-sites`), seeded with made-up people. Offer replies and check-ins are simulated.
 - `apps/web/src/lib/team.ts`: localStorage staff seats, visitors, site diary, inspections and snags, spot-checks, deliveries and toolbox talks for a principal contractor's team (`/team`, `/team/view/[id]`), seeded with a made-up company.
+- `apps/web/src/lib/quality.ts`: localStorage QR locations, inspection and test plans and sign-offs, certificates, permits to work, incidents, audits, equipment and fire/first aid checks and the audit trail for the quality and safety hub (`/hub`, `/q/[id]`, `/hub/print`), seeded with made-up records. Snags live with the team's issues in `team.ts`. The offline queue only simulates syncing; `public/sw.js` keeps opened pages working with no signal.
 - `apps/web/src/lib/companies.ts`: the Companies House check (subcontractors verify their company and that they are a director) is simulated; the real build calls the Companies House API from the server.
 - `apps/web/src/components/DemoSwitcher.tsx`: the "View as" button that jumps between every account type and staff login with no checks. Demo only: remove before launch.
 - Plans page: no payment is taken; Stripe and RevenueCat come in phase 4.
