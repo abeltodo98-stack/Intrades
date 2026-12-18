@@ -47,7 +47,8 @@ export type BuildingType =
   | "leisure"
   | "bridge"
   | "road"
-  | "water";
+  | "water"
+  | "cleaning";
 
 export const BUILDING_TYPE_LABELS: Record<BuildingType, string> = {
   house: "Houses",
@@ -61,6 +62,7 @@ export const BUILDING_TYPE_LABELS: Record<BuildingType, string> = {
   bridge: "Bridges",
   road: "Roads and streets",
   water: "Flood, drainage and water",
+  cleaning: "Cleaning work",
 };
 
 export { ALL_TRADES as TRADES } from "./trades.ts";

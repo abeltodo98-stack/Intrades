@@ -37,6 +37,7 @@ const BUILDING_RULES: [BuildingType, RegExp][] = [
 
 /** What a site is building, read from its name (then description), so its pin can take that shape. */
 export function buildingType(site: Pick<Site, "category" | "name" | "description">): BuildingType {
+  if (site.category === "cleaning") return "cleaning"; // cleaning gets a mop and bucket, whatever the building
   for (const text of [site.name, site.description]) {
     for (const [type, pattern] of BUILDING_RULES) if (pattern.test(text)) return type;
   }
