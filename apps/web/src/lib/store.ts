@@ -117,7 +117,7 @@ export interface DemoState {
   inductions: Record<string, InductionRecord>;
   shifts: Shift[];
   alerts: AlertSettings;
-  /** The Ltd company this person is a director of, checked against Companies House. Unlocks the switch. */
+  /** Subcontractors: their company, checked against Companies House (they're a current director). */
   company: CompanyLink | null;
   /** Which side of the account is showing: their own operative profile, or their company. null: the side they signed up as. */
   hat: Hat | null;
@@ -241,20 +241,18 @@ export function isPremium(s: DemoState): boolean {
 }
 
 /**
- * One login, two hats. Someone who signed up as a subcontractor can switch to their own operative profile,
- * and an operative who proves they direct a Ltd company can switch to the company side. The switch is included
- * in the Subcontractor plan: there is no extra charge for it.
+ * One login, two sides for subcontractors: the company (crew, offers, compliance) and their own operative
+ * profile (work history, applications, timesheets). Included in the Subcontractor plan at no extra charge.
+ * Operatives have one side only.
  */
 export function canSwitchHats(s: DemoState): boolean {
-  const role = s.profile?.role;
-  return role === "contractor" || (role === "tradesperson" && !!s.company);
+  return s.profile?.role === "contractor";
 }
 
 /** The role the app is acting as right now, after the hat switch. */
 export function activeRole(s: DemoState): Profile["role"] {
   const role = s.profile?.role ?? "tradesperson";
   if (!canSwitchHats(s)) return role;
-  if (role === "tradesperson" && s.hat === "subcontractor") return "contractor";
   if (role === "contractor" && s.hat === "operative") return "tradesperson";
   return role;
 }

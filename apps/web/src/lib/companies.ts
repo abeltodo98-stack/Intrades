@@ -1,4 +1,4 @@
-// Companies House look-up for the operative ↔ subcontractor switch.
+// Companies House look-up: subcontractors verify their company and that they are a current director.
 // Real build: a server route calls the Companies House Public Data API (GET /company/{number} and
 // /company/{number}/officers) with the API key held on the server, then runs isDirector() on the officer list.
 // Demo: the reply is simulated so the flow can be tried without a key. Numbers starting 9 come back with
