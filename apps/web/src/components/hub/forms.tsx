@@ -14,17 +14,18 @@ export function useCompanies(siteId: string): string[] {
   return [...new Set(f.workers.filter((w) => w.siteId === siteId && w.company !== "Direct").map((w) => w.company))].sort();
 }
 
-export function RaiseSnagForm({ v, siteId, locationId: fixedLoc, onDone, category: initialCat = "quality" }: { v: HubViewer; siteId: string; locationId?: string; onDone: () => void; category?: "quality" | "safety" }) {
+export function RaiseSnagForm({ v, siteId, locationId: fixedLoc, onDone, category }: { v: HubViewer; siteId: string; locationId?: string; onDone: () => void; category?: "quality" | "safety" }) {
+  const initialCat = category ?? "quality";
   const q = useQuality();
   const cos = useCompanies(siteId);
-  const [form, setForm] = useState(() => ({ title: "", locationId: fixedLoc ?? "", company: v.staff ? "" : v.company, assignee: "", severity: "medium" as Severity, due: isoDay(new Date(Date.now() + 3 * 864e5)), photo: null as string | null, category: initialCat }));
+  const [form, setForm] = useState(() => ({ title: "", locationId: fixedLoc ?? "", company: v.staff ? "" : v.company, assignee: "", severity: (initialCat === "safety" ? "high" : "medium") as Severity, due: isoDay(new Date(Date.now() + 3 * 864e5)), photo: null as string | null, category: initialCat }));
   return (
     <form className="grid gap-2 rounded-xl border-2 border-amber-300 bg-amber-50/40 p-3 sm:grid-cols-2" onSubmit={(e) => {
       e.preventDefault();
       raiseIssue({ siteId, title: form.title.trim(), location: locationPath(q.locations, form.locationId), locationId: form.locationId, company: form.company || cos[0] || "Direct", assignee: form.assignee.trim() || undefined, severity: form.severity, due: form.due, photo: form.photo, raisedBy: v.name, source: fixedLoc ? "qr" : "snag", category: form.category }, fixedLoc ? "Raised at the location QR" : "Raised");
       onDone();
     }}>
-      <div className="flex gap-1 sm:col-span-2">{(["quality", "safety"] as const).map((c) => <button type="button" key={c} onClick={() => setForm({ ...form, category: c, severity: c === "safety" ? "high" : form.severity })} className={`rounded-full px-3 py-1 text-xs ${form.category === c ? "bg-slate-900 text-white" : "bg-white ring-1 ring-slate-200"}`}>{c === "quality" ? "🔧 Snag (quality)" : "⚠️ Safety issue"}</button>)}</div>
+      {!category && <div className="flex gap-1 sm:col-span-2">{(["quality", "safety"] as const).map((c) => <button type="button" key={c} onClick={() => setForm({ ...form, category: c, severity: c === "safety" ? "high" : form.severity })} className={`rounded-full px-3 py-1 text-xs ${form.category === c ? "bg-slate-900 text-white" : "bg-white ring-1 ring-slate-200"}`}>{c === "quality" ? "🔧 Snag (quality)" : "⚠️ Safety issue"}</button>)}</div>}
       <input className="input sm:col-span-2" placeholder={form.category === "safety" ? "What's unsafe? e.g. Missing handrail on stair" : "What needs fixing? e.g. Board joint cracked"} required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
       {!fixedLoc && <div className="sm:col-span-2"><LocationPicker locations={q.locations} siteId={siteId} value={form.locationId} onChange={(locationId) => setForm({ ...form, locationId })} required /></div>}
       <select className="input" required value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })}><option value="">Whose work is it?</option>{cos.map((c) => <option key={c}>{c}</option>)}<option value="Direct">Principal contractor&apos;s own staff</option></select>

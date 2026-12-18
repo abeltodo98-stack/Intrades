@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { NavBar } from "@/components/NavBar";
 import { RequireAccount } from "@/components/RequireAccount";
-import { Avatar } from "@/components/NetworkUI";
+import { Avatar, NetworkTabs } from "@/components/NetworkUI";
 import { member, useNetwork, timeAgo, ME, company } from "@/lib/network";
 
 export default function MessagesPage() {
@@ -15,6 +15,7 @@ function Inbox() {
     .sort(([, a], [, b]) => b[b.length - 1].at.localeCompare(a[a.length - 1].at));
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 p-4">
+      <NetworkTabs />
       <h1 className="text-2xl font-bold">Messages</h1>
       <p className="text-sm text-slate-600">Messaging and connecting are free for operatives, always.</p>
       <section className="card p-2">

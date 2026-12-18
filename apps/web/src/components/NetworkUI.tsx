@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import type { Member } from "@/lib/network";
+import { usePathname } from "next/navigation";
+import { useNetwork, type Member } from "@/lib/network";
 
 const TONES = ["bg-amber-200 text-amber-900", "bg-sky-200 text-sky-900", "bg-emerald-200 text-emerald-900", "bg-rose-200 text-rose-900", "bg-violet-200 text-violet-900", "bg-slate-300 text-slate-800"];
 
@@ -50,4 +51,23 @@ export const weeks = (days: number) => (days < 14 ? `${days} days` : `${Math.rou
 export function CompanyMark({ name, size = 44 }: { name: string; size?: number }) {
   const letters = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return <span className="inline-flex shrink-0 items-center justify-center rounded-xl bg-slate-900 font-bold text-amber-400" style={{ width: size, height: size, fontSize: size * 0.36 }}>{letters}</span>;
+}
+
+/** Network and Inbox are one section: these tabs sit at the top of both. */
+export function NetworkTabs() {
+  const n = useNetwork();
+  const path = usePathname();
+  const tabs = [
+    { href: "/network", label: "Network", count: n.incoming.length, on: path === "/network" || path.startsWith("/network/") },
+    { href: "/messages", label: "Inbox", count: n.unread.length, on: path.startsWith("/messages") },
+  ];
+  return (
+    <nav className="flex gap-1 rounded-xl bg-slate-200/60 p-1 text-sm">
+      {tabs.map((t) => (
+        <Link key={t.href} href={t.href} className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 transition sm:flex-none ${t.on ? "bg-white font-semibold shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>
+          {t.label}{t.count > 0 && <span className="rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-slate-900">{t.count}</span>}
+        </Link>
+      ))}
+    </nav>
+  );
 }

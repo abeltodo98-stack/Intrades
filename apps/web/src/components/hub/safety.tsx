@@ -193,7 +193,7 @@ function IncidentCard({ i, v }: { i: Incident; v: HubViewer }) {
   );
 }
 
-export function AuditsTab({ v, siteId }: { v: HubViewer; siteId: string }) {
+export function AuditsTab({ v, siteId, kinds }: { v: HubViewer; siteId: string; kinds?: ("H&S" | "Quality" | "Environmental")[] }) {
   const q = useQuality();
   const [running, setRunning] = useState<string | null>(null);
   const mine = q.audits.filter((a) => a.siteId === siteId).sort((a, b) => b.at.localeCompare(a.at));
@@ -201,7 +201,7 @@ export function AuditsTab({ v, siteId }: { v: HubViewer; siteId: string }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-2 sm:grid-cols-3">
-        {AUDIT_TEMPLATES.map((tp) => {
+        {AUDIT_TEMPLATES.filter((tp) => !kinds || kinds.includes(tp.kind)).map((tp) => {
           const runs = mine.filter((a) => a.templateId === tp.id);
           const last = runs[0];
           const prev = runs[1];

@@ -56,6 +56,8 @@ function SiteDashboard() {
         </div>
         <nav className="mt-3 flex gap-1 overflow-x-auto rounded-xl bg-slate-200/60 p-1 text-sm">
           {TABS.map((t) => <button key={t.id} onClick={() => go(t.id)} className={`shrink-0 rounded-lg px-3.5 py-1.5 transition ${tab === t.id ? "bg-white font-semibold shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>{t.label}</button>)}
+          <Link href={`/my-sites/${site.id}/qc`} className="shrink-0 rounded-lg px-3.5 py-1.5 text-slate-600 transition hover:text-slate-900">🔧 QC</Link>
+          <Link href={`/my-sites/${site.id}/hs`} className="shrink-0 rounded-lg px-3.5 py-1.5 text-slate-600 transition hover:text-slate-900">🦺 H&amp;S</Link>
         </nav>
       </div>
       {tab === "overview" && <Overview f={f} site={site} snap={snap} onLive={() => go("live")} />}
