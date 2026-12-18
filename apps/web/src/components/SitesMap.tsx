@@ -7,7 +7,7 @@ import { WORK_GROUPS } from "@intrades/shared";
 
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
 const UK = { centre: [-2.6, 54.4] as [number, number], zoom: 4.9 };
-const CLUSTER_MAX_ZOOM = 6; // group only at country level; regions and cities show every pin
+const CLUSTER_MAX_ZOOM = 3; // group only when zoomed right out past the whole UK (tiles cluster by whole zoom level, so the UK view at 4.9 shows every pin)
 const CITY_ZOOM = 10.5;
 
 /** Sites sharing one spot (often the same postcode) are fanned out in rings so each can be clicked. */
