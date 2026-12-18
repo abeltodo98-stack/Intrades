@@ -15,6 +15,7 @@ const LINKS = [
   { href: "/map", label: "Sites" },
   { href: "/jobs", label: "Jobs" },
   { href: "/work", label: "My work" },
+  { href: "/site", label: "Site" },
   { href: "/network", label: "Network" },
   { href: "/profile", label: "Profile" },
   { href: "/plans", label: "Premium" },
