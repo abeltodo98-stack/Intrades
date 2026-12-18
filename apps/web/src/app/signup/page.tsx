@@ -6,8 +6,8 @@ import { update, hash, emptyProfile, type Profile } from "@/lib/store";
 
 const ROLES: { id: Profile["role"]; title: string; text: string }[] = [
   { id: "tradesperson", title: "I'm looking for work", text: "Tradespeople, labourers, operatives and cleaners" },
-  { id: "contractor", title: "I'm a contractor", text: "Recruit and track workers across your sites" },
-  { id: "main-contractor", title: "I run sites", text: "List your projects and every trade on them" },
+  { id: "contractor", title: "I'm a subcontractor", text: "Trade firms: recruit and track your crew across sites" },
+  { id: "main-contractor", title: "I'm a main contractor", text: "Principal contractors: run your sites, hire subcontractors and track every trade" },
 ];
 
 export default function SignUp() {

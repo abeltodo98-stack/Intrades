@@ -5,7 +5,7 @@ import { useDemo, update, isPremium } from "@/lib/store";
 
 const PLANS = [
   { id: "tradesperson", name: "Trades Premium", month: 4, year: 40, perks: ["Directions to every site", "Sites with 2+ years left", "\"Available now\" badge", "Priority in applicant lists", "See who viewed your profile"] },
-  { id: "contractor", name: "Contractor", month: 20, year: 200, perks: ["Unlimited job posts", "Track workers across your sites", "List the sites you work on", "Contact other site managers"] },
+  { id: "contractor", name: "Subcontractor", month: 20, year: 200, perks: ["Unlimited job posts", "Track workers across your sites", "List the sites you work on", "Contact other site managers"] },
   { id: "main-contractor", name: "Main contractor", month: 40, year: 400, perks: ["Unlimited sites and projects", "List every trade package on site", "Hire contractors and workers", "Track everyone on site"] },
 ];
 
