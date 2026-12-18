@@ -52,6 +52,7 @@ test("buildingType reads what is being built", () => {
   assert.equal(t("Package 3", "roads"), "road");
   assert.equal(t("Package 3", "mechanical-electrical"), "office");
   assert.equal(t("Package 3", "other", "Works to the council depot"), "industrial");
+  assert.equal(t("Cleaning and jetting of drains", "cleaning"), "cleaning");
 });
 
 test("filterSites applies radius and sorts by distance", () => {

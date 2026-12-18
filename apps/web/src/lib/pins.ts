@@ -72,6 +72,13 @@ export const BUILDING_SHAPES: Record<BuildingType, { body: string; detail: strin
     body: "M16 2.5 C16 2.5 5.5 14 5.5 20.5 A10.5 10.5 0 0 0 26.5 20.5 C26.5 14 16 2.5 16 2.5 Z",
     detail: "M9.5 20.5 Q12.75 18.3 16 20.5 T22.5 20.5 V23 Q19.25 20.8 16 23 T9.5 23 Z",
   },
+  cleaning: {
+    // mop and bucket
+    body:
+      "M3 17 H18 L16.5 31 H4.5 Z M2 15.5 H19 V18 H2 Z M3.5 15.5 Q10.5 7.5 17.5 15.5 H15.9 Q10.5 10 5.1 15.5 Z " +
+      "M28 1.5 L30.2 2.3 L26.2 23.5 L24 23 Z M20.5 23 H29.5 L31 31 H19 Z",
+    detail: "M5.2 21 H15.8 V22.6 H5.2 Z M22.4 26 H23.4 V31 H22.4 Z M24.8 26 H25.8 V31 H24.8 Z M27.2 26 H28.2 V31 H27.2 Z",
+  },
 };
 
 /** The plinth and pointer under every building, so it reads as a pin anchored to one spot. */
