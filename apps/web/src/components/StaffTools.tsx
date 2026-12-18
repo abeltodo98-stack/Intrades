@@ -333,7 +333,7 @@ function Inspections({ f, t, v, sites }: P) {
   const [raising, setRaising] = useState(false);
   const [filter, setFilter] = useState<"open" | "fixed" | "closed">("open");
   const shown = issues.filter((i) => i.state === filter).sort((a, b) => (a.severity === "high" ? -1 : 0) - (b.severity === "high" ? -1 : 0) || a.due.localeCompare(b.due));
-  const act = (id: string, state: Issue["state"], text: string, by = v.name) => updateTeam((s) => ({ ...s, issues: s.issues.map((i) => (i.id === id ? { ...i, state, history: [...i.history, { at: new Date().toISOString(), by, text }] } : i)) }));
+  const act = (id: string, state: Issue["state"], text: string, by = v.name) => updateTeam((s) => ({ ...s, issues: s.issues.map((i) => (i.id === id ? { ...i, state, closedAt: state === "closed" ? new Date().toISOString() : null, history: [...i.history, { at: new Date().toISOString(), by, text }] } : i)) }));
 
   return (
     <div className="space-y-4">

@@ -48,8 +48,16 @@ export interface Issue {
   photo: string | null;
   raisedBy: string;
   raisedAt: string;
-  source: "inspection" | "spot-check" | "snag";
-  history: { at: string; by: string; text: string }[];
+  source: "inspection" | "spot-check" | "snag" | "qr";
+  history: { at: string; by: string; text: string; photo?: string | null; offline?: boolean }[];
+  /** The QR location it was raised at (quality and safety hub). */
+  locationId?: string;
+  /** The operative asked to fix it, when it's one person's job. "__me__" in the demo seed is whoever is viewing. */
+  assignee?: string;
+  /** Photo of the finished fix, sent with "Mark fixed". */
+  fixPhoto?: string | null;
+  closedAt?: string | null;
+  category?: "quality" | "safety";
 }
 
 export interface Inspection { id: string; siteId: string; templateId: string; by: string; at: string; passed: number; failed: number; na: number }

@@ -8,6 +8,7 @@ import { useState } from "react";
 import { staffRole } from "@intrades/shared";
 import { useDemo, update, activeRole, currentHat, type Profile } from "@/lib/store";
 import { useTeam } from "@/lib/team";
+import { rememberHubAs } from "@/lib/hubViewer";
 
 export function DemoSwitcher() {
   const s = useDemo();
@@ -23,6 +24,8 @@ export function DemoSwitcher() {
       hat,
     }));
     setOpen(false);
+    const m = to.match(/^\/team\/view\/(.+)$/);
+    rememberHubAs(m ? m[1] : null, null);
     router.push(to);
   };
   const role = activeRole(s);
@@ -40,6 +43,9 @@ export function DemoSwitcher() {
           <Btn on={s.profile.role === "contractor" && !subOwn} title="Subcontractor" sub="Crew, job offers, compliance packs" onClick={() => be("contractor", null, "/crew")} />
           <Btn on={subOwn} title="Subcontractor, own operative profile" sub="The switch: their personal work history" onClick={() => be("contractor", "operative", "/profile")} />
           <Btn on={role === "main-contractor"} title="Principal contractor (admin)" sub="Sites, team, staff logins" onClick={() => be("main-contractor", null, "/team")} />
+          <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Quality &amp; safety hub</p>
+          {t.seats.filter((x) => /qc-inspector|hs-manager/.test(x.roleId)).map((x) => <Btn key={"hub" + x.id} title={`${x.name}'s hub`} sub={staffRole(x.roleId)?.title ?? ""} onClick={() => { be("main-contractor", null, `/hub?as=${x.id}`); rememberHubAs(x.id, null); }} />)}
+          <Btn title="Operative's hub" sub="My snags, fixes and toolbox talks" onClick={() => be("tradesperson", null, "/hub")} />
           <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Staff logins</p>
           {t.seats.map((x) => <Btn key={x.id} title={x.name} sub={staffRole(x.roleId)?.title ?? ""} onClick={() => be("main-contractor", null, `/team/view/${x.id}`)} />)}
           <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Visiting inspectors</p>

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { NavBar } from "@/components/NavBar";
 import { AccountSwitch } from "@/components/AccountSwitch";
 import { resetTeam } from "@/lib/team";
+import { resetQuality } from "@/lib/quality";
 import { RequireAccount } from "@/components/RequireAccount";
 import { endorsementCounts } from "@intrades/shared";
 import { useNetwork, member, resetNetwork, ME } from "@/lib/network";
@@ -106,7 +107,7 @@ function ProfileView() {
           {p.dayRate && <label className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500"><input type="checkbox" checked={p.showDayRate} onChange={(e) => save({ showDayRate: e.target.checked })} /> Shown to firms</label>}</div>
       </section>
 
-      <button className="text-sm text-slate-500 underline" onClick={() => { reset(); resetNetwork(); resetTeam(); router.replace("/signup"); }}>Sign out and clear demo data</button>
+      <button className="text-sm text-slate-500 underline" onClick={() => { reset(); resetNetwork(); resetTeam(); resetQuality(); router.replace("/signup"); }}>Sign out and clear demo data</button>
     </main>
   );
 }
