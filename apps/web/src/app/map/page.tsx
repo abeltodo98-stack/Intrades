@@ -2,13 +2,13 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { BUILDING_TYPE_LABELS, CATEGORY_LABELS, JOB_TAGS, buildingType, filterSites, timeLeft, hasLongRunway, type Site, type SiteCategory } from "@intrades/shared";
+import { BUILDING_TYPE_LABELS, CATEGORY_LABELS, WORK_GROUPS, JOB_TAGS, buildingType, filterSites, timeLeft, hasLongRunway, type Site, type SiteCategory } from "@intrades/shared";
 import { TradePicker } from "@/components/TradePicker";
 import { NavBar } from "@/components/NavBar";
 import { RequireAccount } from "@/components/RequireAccount";
 import { SiteDetail } from "@/components/SiteDetail";
 import { MapLegend, PinIcon } from "@/components/MapLegend";
-import { CATEGORY_COLOURS } from "@/lib/pins";
+import { CATEGORY_COLOURS, GROUP_COLOURS } from "@/lib/pins";
 import { useDemo, isPremium } from "@/lib/store";
 import { lookupPostcode, currentPosition, type Place } from "@/lib/geo";
 
@@ -74,11 +74,11 @@ function Finder() {
             className={`chip text-xs font-semibold ${trades.length + tags.length ? "border-amber-500 bg-amber-400 text-slate-900" : "border-slate-900 bg-white"}`}>
             🛠 Trades{trades.length + tags.length ? ` (${trades.length + tags.length})` : " and job types"}
           </button>
-          {(Object.keys(CATEGORY_LABELS) as SiteCategory[]).map((c) => {
-            const on = cats.includes(c);
-            return <button key={c} type="button" onClick={() => setCats(on ? cats.filter((x) => x !== c) : [...cats, c])}
+          {WORK_GROUPS.map((g) => {
+            const on = g.categories.every((c) => cats.includes(c));
+            return <button key={g.id} type="button" onClick={() => setCats(on ? cats.filter((x) => !g.categories.includes(x)) : [...new Set([...cats, ...g.categories])])}
               className={`chip text-xs ${on ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white"}`}>
-              <span className="h-2 w-2 rounded-full" style={{ background: CATEGORY_COLOURS[c] }} />{CATEGORY_LABELS[c]}</button>;
+              <span className="h-2 w-2 rounded-full" style={{ background: GROUP_COLOURS[g.id] }} />{g.label}</button>;
           })}
           {premium ? (
             <button type="button" onClick={() => setLongOnly(!longOnly)}

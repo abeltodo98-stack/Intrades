@@ -35,34 +35,31 @@ export const CATEGORY_LABELS: Record<SiteCategory, string> = {
   other: "Other construction",
 };
 
+/** Kinds of work as shown on the map: similar categories share one colour and one filter. */
+export type WorkGroup = "new-build" | "refurb" | "civils" | "cleaning" | "other";
+
+export const WORK_GROUPS: { id: WorkGroup; label: string; categories: SiteCategory[] }[] = [
+  { id: "new-build", label: "New build", categories: ["building"] },
+  { id: "refurb", label: "Refurb, repairs and M&E", categories: ["refurbishment", "mechanical-electrical"] },
+  { id: "civils", label: "Roads, civils and groundworks", categories: ["roads", "groundworks"] },
+  { id: "cleaning", label: "Cleaning", categories: ["cleaning"] },
+  { id: "other", label: "Other", categories: ["other"] },
+];
+
+export function workGroup(category: SiteCategory): WorkGroup {
+  return WORK_GROUPS.find((g) => g.categories.includes(category))!.id;
+}
+
 /** What is being built or worked on, read from a site's notice. Drives the shape of its map pin. */
-export type BuildingType =
-  | "house"
-  | "flats"
-  | "school"
-  | "hospital"
-  | "office"
-  | "industrial"
-  | "heritage"
-  | "leisure"
-  | "bridge"
-  | "road"
-  | "water"
-  | "cleaning";
+export type BuildingType = "homes" | "public" | "commercial" | "civils" | "water" | "cleaning";
 
 export const BUILDING_TYPE_LABELS: Record<BuildingType, string> = {
-  house: "Houses",
-  flats: "Flats and towers",
-  school: "Schools and colleges",
-  hospital: "Hospitals and health",
-  office: "Offices and other buildings",
-  industrial: "Industrial and depots",
-  heritage: "Heritage and civic",
-  leisure: "Sports and leisure",
-  bridge: "Bridges",
-  road: "Roads and streets",
-  water: "Flood, drainage and water",
-  cleaning: "Cleaning work",
+  homes: "Homes",
+  public: "Schools, hospitals, public",
+  commercial: "Offices, industrial, other",
+  civils: "Roads and bridges",
+  water: "Water and drainage",
+  cleaning: "Cleaning",
 };
 
 export { ALL_TRADES as TRADES } from "./trades.ts";

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import { BUILDING_TYPE_LABELS, CATEGORY_LABELS, type BuildingType, type SiteCategory } from "@intrades/shared";
-import { BUILDING_SHAPES, CATEGORY_COLOURS, PIN_BASE, PIN_VIEWBOX } from "@/lib/pins";
+import { BUILDING_TYPE_LABELS, WORK_GROUPS, type BuildingType, type WorkGroup } from "@intrades/shared";
+import { BUILDING_SHAPES, GROUP_COLOURS, PIN_BASE, PIN_VIEWBOX } from "@/lib/pins";
 
 /** The same building pin as on the map, as an inline SVG. */
 export function PinIcon({ type, colour, size = 22, title }: { type: BuildingType; colour: string; size?: number; title?: string }) {
@@ -24,8 +24,8 @@ export function MapLegend({ className = "" }: { className?: string }) {
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
         className="flex w-full items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-900">
         <span className="flex -space-x-1">
-          {(["building", "refurbishment", "roads"] as SiteCategory[]).map((c, i) => (
-            <PinIcon key={c} type={(["office", "house", "road"] as BuildingType[])[i]} colour={CATEGORY_COLOURS[c]} size={18} />
+          {(["new-build", "refurb", "civils"] as WorkGroup[]).map((g, i) => (
+            <PinIcon key={g} type={(["commercial", "homes", "civils"] as BuildingType[])[i]} colour={GROUP_COLOURS[g]} size={18} />
           ))}
         </span>
         Map key
@@ -35,10 +35,10 @@ export function MapLegend({ className = "" }: { className?: string }) {
         <div className="max-h-[60vh] w-64 overflow-y-auto border-t border-slate-100 px-3 pb-3 pt-2">
           <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Colour: type of work</h3>
           <ul className="mt-1.5 space-y-1">
-            {(Object.keys(CATEGORY_LABELS) as SiteCategory[]).map((c) => (
-              <li key={c} className="flex items-center gap-2 text-xs">
-                <span className="h-3 w-3 shrink-0 rounded-full ring-2 ring-white" style={{ background: CATEGORY_COLOURS[c], boxShadow: "0 0 0 1px rgba(15,23,42,0.15)" }} />
-                {CATEGORY_LABELS[c]}
+            {WORK_GROUPS.map((g) => (
+              <li key={g.id} className="flex items-center gap-2 text-xs">
+                <span className="h-3 w-3 shrink-0 rounded-full ring-2 ring-white" style={{ background: GROUP_COLOURS[g.id], boxShadow: "0 0 0 1px rgba(15,23,42,0.15)" }} />
+                {g.label}
               </li>
             ))}
           </ul>
@@ -46,7 +46,7 @@ export function MapLegend({ className = "" }: { className?: string }) {
           <ul className="mt-1.5 grid grid-cols-1 gap-1">
             {(Object.keys(BUILDING_TYPE_LABELS) as BuildingType[]).map((t) => (
               <li key={t} className="flex items-center gap-2 text-xs">
-                <span className="flex w-6 justify-center"><PinIcon type={t} colour="#334155" size={24} /></span>
+                <span className="flex w-6 justify-center"><PinIcon type={t} colour="#475569" size={24} /></span>
                 {BUILDING_TYPE_LABELS[t]}
               </li>
             ))}
