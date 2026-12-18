@@ -1,12 +1,12 @@
 "use client";
 import { NavBar } from "@/components/NavBar";
 import { RequireAccount } from "@/components/RequireAccount";
-import { useDemo, update, isPremium } from "@/lib/store";
+import { useDemo, update, isPremium, activeRole } from "@/lib/store";
 
 const PLANS = [
   { id: "tradesperson", name: "Operative", month: 4, year: 40, perks: ["Directions to every site", "Sites with 2+ years left", "\"Available now\" badge", "Priority in applicant lists and people search", "See who viewed your profile", "Advanced people filters"] },
-  { id: "contractor", name: "Subcontractor", month: 20, year: 200, perks: ["Unlimited job posts", "Track workers across your sites", "List the sites you work on", "Unlimited outreach to workers and site managers", "Search everyone, beyond your network"] },
-  { id: "main-contractor", name: "Principal contractor", month: 40, year: 400, perks: ["Unlimited sites and projects", "List every trade package on site", "Hire subcontractors and operatives", "Track everyone on site", "Unlimited outreach and search"] },
+  { id: "contractor", name: "Subcontractor", month: 20, year: 200, perks: ["Unlimited job posts", "Track workers across your sites", "List the sites you work on", "Unlimited outreach to workers and site managers", "Search everyone, beyond your network", "Switch between your company and your own operative profile in one login, at no extra cost"] },
+  { id: "main-contractor", name: "Principal contractor", month: 40, year: 400, perks: ["Unlimited sites and projects", "List every trade package on site", "Hire subcontractors and operatives", "Track everyone on site", "Unlimited outreach and search", "Free staff logins for your whole team, by role", "Add freelance QC and H&S inspectors to sites as visitors"] },
 ];
 
 export default function PlansPage() {
@@ -16,7 +16,7 @@ export default function PlansPage() {
 function Plans() {
   const s = useDemo();
   const premium = isPremium(s);
-  const mine = s.profile?.role ?? "tradesperson";
+  const mine = activeRole(s);
   return (
     <main className="flex-1 bg-[linear-gradient(180deg,#0b1220_0,#0b1220_320px,#f5f6f8_320px)]">
      <div className="mx-auto w-full max-w-5xl px-4 pb-10 pt-10">

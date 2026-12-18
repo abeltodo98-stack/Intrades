@@ -1,0 +1,63 @@
+"use client";
+// Demo "view as" switcher: jump between every kind of account without sign-up, director checks or seat limits,
+// to see how each one works. The whole demo sits behind the DEMO_PASSWORD, so only people with that password see it.
+// Remove before launch (real accounts each have one role, plus the hat switch for verified directors).
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { staffRole } from "@intrades/shared";
+import { useDemo, update, activeRole, currentHat, type Profile } from "@/lib/store";
+import { useTeam } from "@/lib/team";
+
+export function DemoSwitcher() {
+  const s = useDemo();
+  const t = useTeam();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  if (!s.hydrated || !s.profile) return null;
+
+  const be = (role: Profile["role"], hat: "operative" | "subcontractor" | null, to: string) => {
+    update((st) => ({
+      ...st,
+      profile: { ...st.profile!, role },
+      hat,
+      company: hat === "subcontractor" && role === "tradesperson" && !st.company
+        ? { name: `${st.profile!.fullName.split(" ").slice(-1)[0]} Interiors Ltd (demo)`, number: "12345678", address: "Demo address", checkedBy: "companies-house", checkedAt: new Date().toISOString() }
+        : st.company,
+    }));
+    setOpen(false);
+    router.push(to);
+  };
+  const role = activeRole(s);
+  const now = role === "tradesperson" ? "Operative" : role === "contractor" ? (s.profile.role === "tradesperson" && currentHat(s) === "subcontractor" ? "Operative's company" : "Subcontractor") : "Principal contractor";
+
+  return (
+    <div className="print:hidden fixed bottom-3 left-3 z-50">
+      {open && (
+        <div className="mb-2 max-h-[70vh] w-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 text-slate-900 shadow-2xl">
+          <div className="flex items-center justify-between px-3 py-1"><b className="text-sm">View as</b><button className="text-sm text-slate-500" onClick={() => setOpen(false)}>✕</button></div>
+          <p className="px-3 pb-1 text-xs text-slate-500">Demo access: switch freely, no checks or limits.</p>
+          <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Accounts</p>
+          <Btn on={role === "tradesperson"} title="Operative" sub="Profile, jobs, timesheets, network" onClick={() => be("tradesperson", null, "/work")} />
+          <Btn on={s.profile.role === "tradesperson" && role === "contractor"} title="Operative with a Ltd company" sub="The hat switch, on the company side" onClick={() => be("tradesperson", "subcontractor", "/crew")} />
+          <Btn on={s.profile.role === "contractor" && role === "contractor"} title="Subcontractor" sub="Crew, job offers, compliance packs" onClick={() => be("contractor", null, "/crew")} />
+          <Btn on={role === "main-contractor"} title="Principal contractor (admin)" sub="Sites, team, staff logins" onClick={() => be("main-contractor", null, "/team")} />
+          <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Staff logins</p>
+          {t.seats.map((x) => <Btn key={x.id} title={x.name} sub={staffRole(x.roleId)?.title ?? ""} onClick={() => be("main-contractor", null, `/team/view/${x.id}`)} />)}
+          <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Visiting inspectors</p>
+          {t.visitors.map((x) => <Btn key={x.id} title={x.name} sub={`${x.trade} · ${x.company}`} onClick={() => be("main-contractor", null, `/team/view/${x.id}`)} />)}
+          <div className="mt-2 flex items-center justify-between border-t border-slate-100 px-3 pt-2 text-sm">
+            <span>Premium {s.plan.tier === "premium" ? "on" : "off"}</span>
+            <button className="font-semibold underline" onClick={() => update((st) => ({ ...st, plan: st.plan.tier === "premium" ? { tier: "free", trialEndsAt: null } : { tier: "premium", trialEndsAt: new Date(Date.now() + 30 * 864e5).toISOString() } }))}>Turn {s.plan.tier === "premium" ? "off" : "on"}</button>
+          </div>
+          <Link href="/plans" onClick={() => setOpen(false)} className="block px-3 py-1 text-xs text-slate-500 underline">Plans page</Link>
+        </div>
+      )}
+      <button onClick={() => setOpen(!open)} className="rounded-full bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-lg ring-2 ring-amber-400">👁 <span className="max-sm:hidden">View as: {now}</span><span className="sm:hidden">View as</span></button>
+    </div>
+  );
+}
+
+function Btn({ on, title, sub, onClick }: { on?: boolean; title: string; sub: string; onClick: () => void }) {
+  return <button onClick={onClick} className={`w-full rounded-lg px-3 py-1.5 text-left text-sm ${on ? "bg-amber-100" : "hover:bg-slate-100"}`}><b>{title}</b><span className="block text-xs text-slate-500">{sub}</span></button>;
+}

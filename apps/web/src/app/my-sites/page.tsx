@@ -28,7 +28,10 @@ function MySites() {
           <h1 className="text-2xl font-bold">Your sites</h1>
           <p className="text-sm text-slate-500">Headcount and trade cover across every project, live from site check-ins.</p>
         </div>
-        <button className="btn-brand" onClick={() => setAdding(true)}>+ Add a site</button>
+        <div className="flex gap-2">
+          <Link href="/team" className="btn-ghost">Team and staff logins</Link>
+          <button className="btn-brand" onClick={() => setAdding(true)}>+ Add a site</button>
+        </div>
       </div>
       <div className="grid grid-cols-3 gap-3">
         <Stat label="Sites" value={f.sites.length} />
