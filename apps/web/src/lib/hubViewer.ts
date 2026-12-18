@@ -1,5 +1,6 @@
 "use client";
 // Who is looking at the quality and safety hub, and which slice (lens) they get.
+import { useSyncExternalStore } from "react";
 import { staffRole } from "@intrades/shared";
 import { activeRole, currentHat, useDemo } from "./store";
 import { useFirm } from "./firm";
@@ -50,4 +51,29 @@ export function rememberHubAs(asId: string | null, lens: Lens | null) {
 
 export function rememberedHubAs(): { asId: string | null; lens: Lens | null } {
   try { return JSON.parse(sessionStorage.getItem(AS_KEY) ?? "null") ?? { asId: null, lens: null }; } catch { return { asId: null, lens: null }; }
+}
+
+const noop = () => () => {};
+
+/**
+ * The top-bar shortcut for inspectors only: QC staff and visiting QC inspectors get "QC", H&S staff and advisors get
+ * "H&S", straight to that section of their first site. Everyone else reaches QC and H&S from inside each site.
+ */
+export function useInspectorShortcut(): { href: string; label: string } | null {
+  const s = useDemo();
+  const t = useTeam();
+  const raw = useSyncExternalStore(noop, () => sessionStorage.getItem(AS_KEY) ?? "", () => "");
+  if (!s.hydrated || !t.hydrated || !s.profile) return null;
+  let asId: string | null = null;
+  try { asId = raw ? (JSON.parse(raw) as { asId: string | null }).asId : null; } catch { /* ignore */ }
+  const seat = asId ? t.seats.find((x) => x.id === asId) : undefined;
+  const vis = asId ? t.visitors.find((x) => x.id === asId) : undefined;
+  let lens: Lens | null = null;
+  let siteId = "st0";
+  if (seat) { const l = lensForRole(seat.roleId); lens = l === "manager" ? null : l; siteId = seat.siteIds[0] ?? siteId; }
+  else if (vis) { lens = /safety/i.test(vis.trade) ? "hs" : "qc"; siteId = vis.siteIds[0] ?? siteId; }
+  else if (/QC inspector|Quality manager|Clerk of works/i.test(s.profile.mainTrade)) lens = "qc";
+  else if (/safety/i.test(s.profile.mainTrade)) lens = "hs";
+  if (!lens) return null;
+  return { href: `/my-sites/${siteId}/${lens}${asId ? `?as=${asId}` : `?lens=${lens}`}`, label: lens === "qc" ? "QC" : "H&S" };
 }

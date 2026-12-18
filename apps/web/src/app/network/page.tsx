@@ -4,7 +4,7 @@ import { useState } from "react";
 import { sharedSites, suggestConnections, mutualConnections } from "@intrades/shared";
 import { NavBar } from "@/components/NavBar";
 import { RequireAccount } from "@/components/RequireAccount";
-import { PersonLine, Locked, weeks, Avatar } from "@/components/NetworkUI";
+import { PersonLine, Locked, weeks, Avatar, NetworkTabs } from "@/components/NetworkUI";
 import { useDemo, update, demoHistory } from "@/lib/store";
 import {
   ME, MEMBERS, member, useNetwork, graphOf, isPending, accessFor, canReach, outreachUsed, timeAgo,
@@ -31,6 +31,7 @@ function Network() {
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 p-4">
+      <NetworkTabs />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Your network</h1>

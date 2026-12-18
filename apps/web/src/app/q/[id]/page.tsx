@@ -36,7 +36,7 @@ function Location() {
   useEffect(() => { if (t.hydrated) linkTeamIssues(t); }, [t]);
   if (!v || !q.hydrated || !t.hydrated) return null;
   const loc = q.locations.find((l) => l.id === id);
-  if (!loc) return <main className="p-8 text-center text-slate-600">This QR code isn&apos;t linked to a location. <Link href="/hub" className="underline">Open the hub</Link></main>;
+  if (!loc) return <main className="p-8 text-center text-slate-600">This QR code isn&apos;t linked to a location. <Link href="/hub" className="underline">Back to your site</Link></main>;
   const site = f.sites.find((s) => s.id === loc.siteId);
   const inside = new Set(locationAndChildren(q.locations, id));
   const up = locationAndParents(q.locations, id);
@@ -64,7 +64,7 @@ function Location() {
         </div>
         <div className="rounded-lg bg-white p-1"><QrImage text={qrUrl(origin, id)} size={72} /></div>
       </header>
-      <p className="text-xs text-slate-500">Signed in as <b>{v.name}</b> ({LENS_LABEL[v.lens]}). <Link className="underline" href="/hub">Open the hub</Link></p>
+      <p className="text-xs text-slate-500">Signed in as <b>{v.name}</b> ({LENS_LABEL[v.lens]}). <Link className="underline" href={`/my-sites/${loc.siteId}/qc`}>Site QC</Link> · <Link className="underline" href={`/my-sites/${loc.siteId}/hs`}>Site H&amp;S</Link></p>
       <OfflineBanner />
 
       <div className="grid grid-cols-3 gap-2">

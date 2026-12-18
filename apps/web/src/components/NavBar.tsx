@@ -8,14 +8,13 @@ import { DemoSwitcher } from "./DemoSwitcher";
 import { useDemo, isPremium, activeRole, canSwitchHats, currentHat } from "@/lib/store";
 import { useNetwork } from "@/lib/network";
 import { useAlerts } from "@/lib/sites";
+import { useInspectorShortcut } from "@/lib/hubViewer";
 
 const LINKS = [
   { href: "/map", label: "Sites" },
   { href: "/work", label: "My work" },
   { href: "/site", label: "Site" },
-  { href: "/hub", label: "Q&S" },
   { href: "/network", label: "Network" },
-  { href: "/messages", label: "Inbox" },
   { href: "/profile", label: "Profile" },
   { href: "/plans", label: "Premium" },
 ];
@@ -32,10 +31,16 @@ export function NavBar() {
   const { fresh } = useAlerts();
   usePhoneAlert(fresh.map((f) => f.id), s.alerts.phone, fresh[0]?.name);
   const n = useNetwork();
-  const badge: Record<string, number> = { "/work": fresh.length, "/network": s.hydrated ? n.incoming.length : 0, "/messages": s.hydrated ? n.unread.length : 0 };
+  // Network and Inbox share one tab: its badge counts connection requests and unread messages.
+  const badge: Record<string, number> = { "/work": fresh.length, "/network": s.hydrated ? n.incoming.length + n.unread.length : 0 };
   // Firms see their own tools in place of the worker's "My work".
   const roleLink = s.hydrated && s.profile ? ROLE_LINKS[activeRole(s)] : undefined;
-  const links = roleLink ? LINKS.map((l) => (l.href === "/work" ? roleLink : l)) : LINKS;
+  const shortcut = useInspectorShortcut();
+  const base = roleLink ? LINKS.map((l) => (l.href === "/work" ? roleLink : l)) : LINKS;
+  // Inspectors get a shortcut to their QC or H&S section; everyone else finds them inside each site.
+  const links = shortcut ? [base[0], { href: shortcut.href, label: shortcut.label }, ...base.slice(1)] : base;
+  const onShortcut = !!shortcut && path === shortcut.href.split("?")[0];
+  const isOn = (href: string) => onShortcut ? href === shortcut!.href : href.startsWith("/my-sites/") && /\/(qc|hs)/.test(href) ? path === href.split("?")[0] : href === "/network" ? path.startsWith("/network") || path.startsWith("/messages") : path.startsWith(href);
   return (
     <>
     <DemoSwitcher />
@@ -44,7 +49,7 @@ export function NavBar() {
       <nav className="flex items-center gap-0.5 text-[13px] sm:gap-1 sm:text-sm">
         {links.map((l) => (
           <Link key={l.href} href={l.href}
-            className={`relative whitespace-nowrap rounded-lg ${l.href === "/plans" ? "max-sm:hidden" : ""} px-1.5 py-1.5 transition sm:px-3.5 ${path.startsWith(l.href) ? "bg-white/10 font-semibold text-white ring-1 ring-inset ring-white/10" : "text-slate-400 hover:text-white"}`}>
+            className={`relative whitespace-nowrap rounded-lg ${l.href === "/plans" ? "max-sm:hidden" : ""} px-1.5 py-1.5 transition sm:px-3.5 ${isOn(l.href) ? "bg-white/10 font-semibold text-white ring-1 ring-inset ring-white/10" : "text-slate-400 hover:text-white"}`}>
             {l.href === "/work" ? <><span className="sm:hidden">Work</span><span className="hidden sm:inline">My work</span></> : l.label}
             {badge[l.href] > 0 && <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 sm:static sm:ml-1 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-900">{badge[l.href]}</span>}
           </Link>
