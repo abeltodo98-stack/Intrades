@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { BUILDING_TYPE_LABELS, CATEGORY_LABELS, WORK_GROUPS, JOB_TAGS, buildingType, isLikelyHiring, filterSites, timeLeft, hasLongRunway, type Site, type SiteCategory } from "@intrades/shared";
+import { BUILDING_TYPE_LABELS, CATEGORY_LABELS, WORK_GROUPS, JOB_TAGS, buildingType, isLikelyHiring, filterSites, timeLeft, hasLongRunway, jobOpen, isUrgent, travelMinutes, distanceMiles, type Site, type SiteCategory } from "@intrades/shared";
 import { TradePicker } from "@/components/TradePicker";
 import { NavBar } from "@/components/NavBar";
 import { RequireAccount } from "@/components/RequireAccount";
@@ -11,13 +11,15 @@ import { MapLegend, PinIcon } from "@/components/MapLegend";
 import { CATEGORY_COLOURS, GROUP_COLOURS, type Highlight } from "@/lib/pins";
 import { useDemo, isPremium } from "@/lib/store";
 import { lookupPostcode, currentPosition, type Place } from "@/lib/geo";
+import { useJobs } from "@/lib/jobs";
+import { JobCard, JobDetail, TravelSelect, type Travel } from "@/components/JobsUI";
 
 const SitesMap = dynamic(() => import("@/components/SitesMap").then((m) => m.SitesMap), { ssr: false });
-const RADII = [5, 10, 25, 50, 100];
+const RADII = [5, 10, 15, 25, 50, 100];
 
 // The user's map choices, kept on this device so the map opens as they left it.
 const SAVED_KEY = "intrades-map-filters-v1";
-interface SavedFilters { place: Place | null; radius: number | null; postcode: string; cats: SiteCategory[]; longOnly: boolean; trades: string[]; tags: string[]; highlight: Highlight }
+interface SavedFilters { place: Place | null; radius: number | null; postcode: string; cats: SiteCategory[]; longOnly: boolean; trades: string[]; tags: string[]; highlight: Highlight; travel?: Travel; showJobs?: boolean }
 function loadSaved(): Partial<SavedFilters> {
   try { return JSON.parse(localStorage.getItem(SAVED_KEY) ?? "{}"); } catch { return {}; }
 }
@@ -45,6 +47,10 @@ function Finder() {
   const [view, setView] = useState<"map" | "list">("map");
   const [highlight, setHighlight] = useState<Highlight>(null);
   const [restored, setRestored] = useState(false);
+  const [travel, setTravel] = useState<Travel>(null);
+  const [showJobs, setShowJobs] = useState(true);
+  const [selectedJob, setSelectedJob] = useState<string | null>(null);
+  const { jobs } = useJobs();
 
   // Restore the last filters and area once, then save every change.
   useEffect(() => {
@@ -58,24 +64,49 @@ function Finder() {
     if (v.trades) setTrades(v.trades);
     if (v.tags) setTags(v.tags);
     if (v.highlight !== undefined) setHighlight(v.highlight);
+    if (v.travel !== undefined) setTravel(v.travel);
+    if (v.showJobs !== undefined) setShowJobs(v.showJobs);
+    // Links from a job or a site elsewhere in the app: /map?job=… or /map?site=…
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("job")) { setSelectedJob(q.get("job")); setShowJobs(true); }
+    else if (q.get("site")) setSelected(q.get("site"));
     setRestored(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
   useEffect(() => {
     if (!restored) return;
-    const v: SavedFilters = { place, radius, postcode, cats, longOnly, trades, tags, highlight };
+    const v: SavedFilters = { place, radius, postcode, cats, longOnly, trades, tags, highlight, travel, showJobs };
     localStorage.setItem(SAVED_KEY, JSON.stringify(v));
-  }, [restored, place, radius, postcode, cats, longOnly, trades, tags, highlight]);
+  }, [restored, place, radius, postcode, cats, longOnly, trades, tags, highlight, travel, showJobs]);
 
   useEffect(() => {
     fetch("/data/sites.json").then((r) => r.json()).then((d) => setAll(d.sites)).catch(() => setLoadError("Couldn't load sites."));
   }, []);
 
   const live = useMemo(() => all.filter((x) => timeLeft(x).status !== "finished"), [all]);
-  const results = useMemo(
-    () => filterSites(live, { centre: place, radiusMiles: place ? radius : null, categories: cats, longRunwayOnly: premium && longOnly, trades, tags }),
-    [live, place, radius, cats, longOnly, premium, trades, tags],
-  );
+  // With a travel time picked, it replaces the miles radius: keep what can be reached in that time.
+  const results = useMemo(() => {
+    const byTravel = place && travel;
+    const list = filterSites(live, { centre: place, radiusMiles: place && !byTravel ? radius : null, categories: cats, longRunwayOnly: premium && longOnly, trades, tags });
+    return byTravel ? list.filter((x) => travelMinutes(place, x, travel.mode) <= travel.max) : list;
+  }, [live, place, radius, cats, longOnly, premium, trades, tags, travel]);
+  const resultIds = useMemo(() => new Set(results.map((x) => x.id)), [results]);
+  // Job posts on the sites shown, plus firms' own posts in the same area and trades.
+  const shownJobs = useMemo(() => {
+    if (!showJobs || !jobs) return [];
+    return jobs.filter((j) => {
+      if (!jobOpen(j)) return false;
+      if (j.siteId) return resultIds.has(j.siteId);
+      if (trades.length && !trades.includes(j.trade)) return false;
+      if (place && travel) return travelMinutes(place, j, travel.mode, j.station) <= travel.max;
+      return !place || radius == null || distanceMiles(place, j) <= radius;
+    }).map((j) => ({ ...j, distance: place ? distanceMiles(place, j) : null }))
+      .sort((a, b) => Number(isUrgent(b)) - Number(isUrgent(a)) || (a.distance ?? 0) - (b.distance ?? 0) || b.dayRate - a.dayRate);
+  }, [showJobs, jobs, resultIds, trades, place, travel, radius]);
+  const jobPins = useMemo(() => shownJobs.map((j) => ({ id: j.id, lat: j.lat, lng: j.lng, dayRate: j.dayRate, urgent: isUrgent(j), title: j.title })), [shownJobs]);
+  const currentJob = shownJobs.find((j) => j.id === selectedJob) ?? (selectedJob ? jobs?.find((j) => j.id === selectedJob) : undefined) ?? null;
+  const pickSite = (id: string | null) => { setSelected(id); setSelectedJob(null); };
+  const pickJob = (id: string | null) => { setSelectedJob(id); setSelected(null); };
   const longCount = useMemo(() => live.filter((x) => hasLongRunway(x)).length, [live]);
   const current = results.find((x) => x.id === selected) ?? null;
   const sharing = current ? live.filter((x) => x.postcode === current.postcode).length - 1 : 0;
@@ -97,6 +128,7 @@ function Finder() {
             {RADII.map((r) => <option key={r} value={r}>Within {r} miles</option>)}
             <option value="all">Any distance</option>
           </select>
+          <TravelSelect value={travel} onChange={setTravel} disabled={!place} />
           <button className="btn-ghost" type="button" onClick={() => { setPlace(null); setSelected(null); }}>🇬🇧 All UK</button>
         </form>
         <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 pb-1 md:mx-0 md:flex-wrap md:px-0 [&>*]:shrink-0">
@@ -111,6 +143,9 @@ function Finder() {
               className={`chip text-xs font-semibold ${on ? "border-amber-500 bg-amber-400 text-slate-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}>
               ⭐ Needs my trade: {mine}</button>;
           })()}
+          <button type="button" onClick={() => setShowJobs(!showJobs)}
+            className={`chip text-xs font-semibold ${showJobs ? "border-green-700 bg-green-600 text-white" : "border-green-300 bg-green-50 text-green-800"}`}>
+            💷 Job posts{jobs ? ` (${showJobs ? shownJobs.length : "off"})` : ""}</button>
           {WORK_GROUPS.map((g) => {
             const on = g.categories.every((c) => cats.includes(c));
             return <button key={g.id} type="button" onClick={() => setCats(on ? cats.filter((x) => !g.categories.includes(x)) : [...new Set([...cats, ...g.categories])])}
@@ -125,7 +160,7 @@ function Finder() {
           )}
         </div>
         <p className="text-[13px] text-slate-500">
-          {loadError || msg || (all.length === 0 ? "Loading sites…" : <><b>{results.length.toLocaleString("en-GB")}</b> active sites {place ? (radius != null ? `within ${radius} miles of ${place.label}` : `sorted by distance from ${place.label}`) : "across the UK"}</>)}
+          {loadError || msg || (all.length === 0 ? "Loading sites…" : <><b>{results.length.toLocaleString("en-GB")}</b> active sites{showJobs && <> and <b className="text-green-700">{shownJobs.length}</b> job posts</>} {place ? (travel ? `within ${travel.max} min by ${travel.mode === "car" ? "car" : "public transport"} of ${place.label} (estimated)` : radius != null ? `within ${radius} miles of ${place.label}` : `sorted by distance from ${place.label}`) : "across the UK"}</>)}
         </p>
       </div>
 
@@ -165,11 +200,19 @@ function Finder() {
 
       <div className="relative flex min-h-0 flex-1">
         <aside className={`${view === "list" ? "flex" : "hidden"} w-full flex-col overflow-y-auto border-r border-slate-200/80 bg-[#f8f9fb] pb-2 md:flex md:w-[390px]`}>
+          {shownJobs.length > 0 && (
+            <div className="mx-2 mt-2 space-y-2">
+              <p className="px-1 pt-1 text-[11px] font-bold uppercase tracking-wide text-green-700">💷 Job posts · {shownJobs.length}</p>
+              {shownJobs.slice(0, 25).map((j) => <JobCard key={j.id} job={j} from={place} miles={j.distance} selected={selectedJob === j.id} onClick={() => { pickJob(j.id); setView("map"); }} />)}
+              {shownJobs.length > 25 && <Link href="/jobs" className="block px-1 text-center text-xs font-semibold text-green-800 underline">All {shownJobs.length} jobs in the Jobs list</Link>}
+              <p className="px-1 pt-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">Sites · {results.length}</p>
+            </div>
+          )}
           {results.slice(0, 200).map((x) => {
             const t = timeLeft(x);
             const done = t.totalDays ? Math.min(1, Math.max(0, (t.totalDays - t.daysLeft) / t.totalDays)) : 0;
             return (
-              <button key={x.id} onClick={() => { setSelected(x.id); setView("map"); }}
+              <button key={x.id} onClick={() => { pickSite(x.id); setView("map"); }}
                 className={`group mx-2 mt-2 rounded-xl border p-3.5 text-left transition ${selected === x.id ? "border-amber-300 bg-amber-50/60 ring-4 ring-amber-100" : "border-transparent hover:border-slate-200 hover:bg-white hover:shadow-[0_8px_24px_-16px_rgba(15,23,42,0.35)]"}`}>
                 <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   <span className="inline-flex items-center gap-1.5"><PinIcon type={buildingType(x)} colour={CATEGORY_COLOURS[x.category]} size={18} title={BUILDING_TYPE_LABELS[buildingType(x)]} hiring={isLikelyHiring(x)} />{CATEGORY_LABELS[x.category]}
@@ -188,15 +231,21 @@ function Finder() {
           {results.length > 200 && <p className="p-3 text-center text-sm text-slate-500">Showing the nearest 200. Search a postcode to narrow down.</p>}
         </aside>
         <div className="relative flex-1">
-          <SitesMap sites={results} centre={place} radiusMiles={place ? radius : null} selectedId={selected} onSelect={setSelected} highlight={highlight} />
+          <SitesMap sites={results} centre={place} radiusMiles={place && !travel ? radius : null} selectedId={selected} onSelect={pickSite} highlight={highlight}
+            jobs={jobPins} selectedJobId={selectedJob} onSelectJob={pickJob} />
           <MapLegend sites={results} highlight={highlight} onHighlight={setHighlight} className="absolute left-3 top-3 z-[5]" />
+          {currentJob && !current && (
+            <div className="absolute inset-x-0 bottom-0 z-10 h-[70%] overflow-hidden rounded-t-2xl bg-white shadow-2xl md:inset-y-3 md:left-auto md:right-3 md:h-auto md:w-[400px] md:rounded-2xl">
+              <JobDetail job={currentJob} from={place} onClose={() => setSelectedJob(null)} />
+            </div>
+          )}
           {current && (
             <div className="absolute inset-x-0 bottom-0 z-10 h-[70%] overflow-hidden rounded-t-2xl bg-white shadow-2xl md:inset-y-3 md:left-auto md:right-3 md:h-auto md:w-[400px] md:rounded-2xl">
-              <SiteDetail site={current} distance={current.distance} sharing={sharing} onClose={() => setSelected(null)} />
+              <SiteDetail site={current} distance={current.distance} sharing={sharing} onClose={() => setSelected(null)} onOpenJob={pickJob} />
             </div>
           )}
         </div>
-        {!current && <button className="btn-primary absolute bottom-4 left-1/2 z-10 -translate-x-1/2 shadow-lg md:hidden" onClick={() => setView(view === "map" ? "list" : "map")}>
+        {!current && !currentJob && <button className="btn-primary absolute bottom-4 left-1/2 z-10 -translate-x-1/2 shadow-lg md:hidden" onClick={() => setView(view === "map" ? "list" : "map")}>
           {view === "map" ? "☰ List" : "🗺 Map"}
         </button>}
       </div>
