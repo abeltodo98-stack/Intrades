@@ -3,9 +3,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
 import { useDemo, isPremium } from "@/lib/store";
+import { useNetwork } from "@/lib/network";
 
 const LINKS = [
   { href: "/map", label: "Sites" },
+  { href: "/network", label: "Network" },
+  { href: "/messages", label: "Inbox" },
   { href: "/profile", label: "Profile" },
   { href: "/plans", label: "Premium" },
 ];
@@ -13,14 +16,17 @@ const LINKS = [
 export function NavBar() {
   const path = usePathname();
   const s = useDemo();
+  const n = useNetwork();
+  const badge: Record<string, number> = { "/network": s.hydrated ? n.incoming.length : 0, "/messages": s.hydrated ? n.unread.length : 0 };
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-amber-400/20 bg-[linear-gradient(90deg,#0b1220,#111a2e)] px-3 text-white sm:px-5">
-      <Link href="/map" className="shrink-0"><Logo /></Link>
+      <Link href="/map" className="shrink-0" aria-label="Intrades"><Logo className="max-[400px]:[&>span]:hidden" /></Link>
       <nav className="flex items-center gap-0.5 text-[13px] sm:gap-1 sm:text-sm">
         {LINKS.map((l) => (
           <Link key={l.href} href={l.href}
-            className={`rounded-lg px-2.5 py-1.5 transition sm:px-3.5 ${path.startsWith(l.href) ? "bg-white/10 font-semibold text-white ring-1 ring-inset ring-white/10" : "text-slate-400 hover:text-white"}`}>
+            className={`relative whitespace-nowrap rounded-lg px-1.5 py-1.5 transition sm:px-3.5 ${path.startsWith(l.href) ? "bg-white/10 font-semibold text-white ring-1 ring-inset ring-white/10" : "text-slate-400 hover:text-white"}`}>
             {l.label}
+            {badge[l.href] > 0 && <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 sm:static sm:ml-1 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-900">{badge[l.href]}</span>}
           </Link>
         ))}
         {s.hydrated && s.profile && (

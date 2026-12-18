@@ -5,6 +5,9 @@ import { useDemo, update, isPremium } from "@/lib/store";
 import { CATEGORY_COLOURS } from "@/lib/pins";
 import { SitePhoto } from "./SitePhoto";
 import { PinIcon } from "./MapLegend";
+import { SiteQA } from "./SiteQA";
+import { COMPANIES } from "@/lib/network";
+import { companyMatches } from "@intrades/shared";
 
 
 export function SiteDetail({ site, distance, sharing = 0, onClose }: { site: Site; distance: number | null; sharing?: number; onClose: () => void }) {
@@ -15,6 +18,7 @@ export function SiteDetail({ site, distance, sharing = 0, onClose }: { site: Sit
   const trades = likelyTrades(site);
   const tags = siteTags(site);
   const mine = new Set(s.profile?.trades ?? []);
+  const firm = COMPANIES.find((c) => companyMatches(site.contractor, c.match));
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-4">
@@ -53,7 +57,7 @@ export function SiteDetail({ site, distance, sharing = 0, onClose }: { site: Sit
 
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div><dt className="text-slate-500">Client</dt><dd className="font-medium">{site.client}</dd></div>
-          <div><dt className="text-slate-500">Main contractor</dt><dd className="font-medium">{site.contractor || "Not published"}</dd></div>
+          <div><dt className="text-slate-500">Main contractor</dt><dd className="font-medium">{firm ? <Link href={`/companies/${firm.id}`} className="underline decoration-amber-400 underline-offset-2">{site.contractor}</Link> : site.contractor || "Not published"}</dd></div>
           <div><dt className="text-slate-500">Region</dt><dd className="font-medium">{site.region}</dd></div>
           {site.valueGbp ? <div><dt className="text-slate-500">Contract value</dt><dd className="font-medium">£{Math.round(site.valueGbp).toLocaleString("en-GB")}</dd></div> : null}
         </dl>
@@ -69,6 +73,8 @@ export function SiteDetail({ site, distance, sharing = 0, onClose }: { site: Sit
             ))}
           </div>
         </section>
+
+        <SiteQA siteId={site.id} contactId={firm?.contactId ?? null} />
 
         <p className="text-xs text-slate-500">
           {sharing > 2 && <><b>{sharing} other jobs share this postcode</b>, so it is probably the client’s office rather than the site. </>}
