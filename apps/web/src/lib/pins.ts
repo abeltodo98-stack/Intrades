@@ -100,3 +100,6 @@ export function drawPin(colour: string, type: BuildingType, pixelRatio = 2) {
   if (shape.detail) { ctx.fillStyle = "#ffffff"; ctx.fill(new Path2D(shape.detail)); }
   return ctx.getImageData(0, 0, c.width, c.height);
 }
+
+/** A map key entry the user has picked: matching pins are enlarged and the map flies to them. */
+export type Highlight = { kind: "group"; id: WorkGroup } | { kind: "shape"; id: BuildingType } | null;

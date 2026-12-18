@@ -8,7 +8,7 @@ import { NavBar } from "@/components/NavBar";
 import { RequireAccount } from "@/components/RequireAccount";
 import { SiteDetail } from "@/components/SiteDetail";
 import { MapLegend, PinIcon } from "@/components/MapLegend";
-import { CATEGORY_COLOURS, GROUP_COLOURS } from "@/lib/pins";
+import { CATEGORY_COLOURS, GROUP_COLOURS, type Highlight } from "@/lib/pins";
 import { useDemo, isPremium } from "@/lib/store";
 import { lookupPostcode, currentPosition, type Place } from "@/lib/geo";
 
@@ -36,6 +36,7 @@ function Finder() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [view, setView] = useState<"map" | "list">("map");
+  const [highlight, setHighlight] = useState<Highlight>(null);
 
   useEffect(() => {
     fetch("/data/sites.json").then((r) => r.json()).then((d) => setAll(d.sites)).catch(() => setLoadError("Couldn't load sites."));
@@ -150,8 +151,8 @@ function Finder() {
           {results.length > 200 && <p className="p-3 text-center text-sm text-slate-500">Showing the nearest 200. Search a postcode to narrow down.</p>}
         </aside>
         <div className="relative flex-1">
-          <SitesMap sites={results} centre={place} radiusMiles={place ? radius : null} selectedId={selected} onSelect={setSelected} />
-          <MapLegend className="absolute left-3 top-3 z-[5]" />
+          <SitesMap sites={results} centre={place} radiusMiles={place ? radius : null} selectedId={selected} onSelect={setSelected} highlight={highlight} />
+          <MapLegend sites={results} highlight={highlight} onHighlight={setHighlight} className="absolute left-3 top-3 z-[5]" />
           {current && (
             <div className="absolute inset-x-0 bottom-0 z-10 h-[70%] overflow-hidden rounded-t-2xl bg-white shadow-2xl md:inset-y-3 md:left-auto md:right-3 md:h-auto md:w-[400px] md:rounded-2xl">
               <SiteDetail site={current} distance={current.distance} sharing={sharing} onClose={() => setSelected(null)} />
