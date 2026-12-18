@@ -269,7 +269,7 @@ function OfferForm({ recipients, onClose, onSent }: { recipients: CrewMember[]; 
           <div><label className="label">Day rate £</label><input type="number" min={0} required className="input" value={form.dayRate} onChange={(e) => setForm({ ...form, dayRate: Number(e.target.value) })} /></div>
         </div>
         <div><label className="label">Message</label><textarea className="input" rows={3} placeholder="Start time, parking, PPE, who to ask for" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>
-        {lapsed.length > 0 && <p className="rounded-xl bg-red-50 p-2.5 text-sm text-red-800">{lapsed.map((r) => r.name).join(", ")} {lapsed.length === 1 ? "has" : "have"} an expired ticket. Most main contractors will turn them away at the gate until it&apos;s renewed.</p>}
+        {lapsed.length > 0 && <p className="rounded-xl bg-red-50 p-2.5 text-sm text-red-800">{lapsed.map((r) => r.name).join(", ")} {lapsed.length === 1 ? "has" : "have"} an expired ticket. Most principal contractors will turn them away at the gate until it&apos;s renewed.</p>}
         <p className="text-xs text-slate-500">Each worker gets the offer on their phone and can accept or decline with one tap. You can see every reply on the Job offers tab.</p>
         <button className="btn-brand w-full">Send to {recipients.length}</button>
       </form>

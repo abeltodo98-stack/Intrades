@@ -16,7 +16,7 @@ function Inbox() {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 p-4">
       <h1 className="text-2xl font-bold">Messages</h1>
-      <p className="text-sm text-slate-600">Messaging and connecting are free for tradespeople, always.</p>
+      <p className="text-sm text-slate-600">Messaging and connecting are free for operatives, always.</p>
       <section className="card p-2">
         {threads.length === 0 ? (
           <div className="p-6 text-center text-sm text-slate-500">No messages yet. Open someone’s profile from <Link href="/network" className="underline">your network</Link> to start a conversation.</div>

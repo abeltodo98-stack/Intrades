@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import type { ExpiryState } from "@intrades/shared";
 import { useDemo, update, type Profile } from "@/lib/store";
 
-const ROLE_NAMES: Record<Profile["role"], string> = { tradesperson: "a tradesperson", contractor: "a subcontractor", "main-contractor": "a main contractor" };
+const ROLE_NAMES: Record<Profile["role"], string> = { tradesperson: "an operative", contractor: "a subcontractor", "main-contractor": "a principal contractor" };
 
 /** Shown on firm tools when the demo account has another role, with a one-tap switch so every screen can be tried. */
 export function RoleNotice({ forRole }: { forRole: Profile["role"] }) {

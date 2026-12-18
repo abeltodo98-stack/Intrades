@@ -75,12 +75,12 @@ export interface Induction { sections: InductionSection[]; quiz: InductionQuesti
 
 /**
  * A standard pre-start induction built from what the site is: PPE, emergencies, welfare, and the hazards
- * that come with its type of work. The main contractor's own induction replaces this once they list the site.
+ * that come with its type of work. The principal contractor's own induction replaces this once they list the site.
  */
 export function inductionFor(site: Pick<Site, "category" | "name" | "description" | "contractor" | "postcode">): Induction {
   const type = buildingType(site);
   const text = `${site.name} ${site.description}`;
-  const firm = site.contractor ? leadFirm(site.contractor) : "the main contractor";
+  const firm = site.contractor ? leadFirm(site.contractor) : "the principal contractor";
   const hazards: string[] = [];
   const quiz: InductionQuestion[] = [
     { q: "What must you wear on site at all times?", options: ["Hard hat, safety boots and hi-vis", "Hi-vis only", "Whatever is comfortable"], answer: 0 },

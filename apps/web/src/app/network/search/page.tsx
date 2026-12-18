@@ -50,7 +50,7 @@ function Search() {
         <div className="flex flex-wrap gap-2">
           <input className="input flex-1" placeholder="Name, trade, company or area" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" />
           <select className="input w-auto" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} aria-label="Who">
-            <option value="">Everyone</option><option value="tradesperson">Tradespeople</option><option value="firm">Contractors and firms</option>
+            <option value="">Everyone</option><option value="tradesperson">Operatives</option><option value="firm">Subcontractors and principal contractors</option>
           </select>
         </div>
         <fieldset disabled={!adv} className={adv ? "" : "opacity-60"}>
@@ -88,7 +88,7 @@ function Search() {
           </ul>
         )}
       </section>
-      <p className="text-xs text-slate-500">Premium tradespeople (PRO) are shown first. Demo: these are example members.</p>
+      <p className="text-xs text-slate-500">Premium operatives (PRO) are shown first. Demo: these are example members.</p>
     </main>
   );
 }

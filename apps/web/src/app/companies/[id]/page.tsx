@@ -37,7 +37,7 @@ function CompanyView() {
           <CompanyMark name={c.name} size={72} />
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-bold">{c.name}</h1>
-            <p className="text-sm text-slate-500">{c.kind === "main-contractor" ? "Main contractor" : "Subcontractor"} · {c.hq}</p>
+            <p className="text-sm text-slate-500">{c.kind === "main-contractor" ? "Principal contractor" : "Subcontractor"} · {c.hq}</p>
             <p className="mt-2 text-[15px] text-slate-700">{c.about}</p>
           </div>
         </div>

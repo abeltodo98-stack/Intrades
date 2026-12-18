@@ -5,9 +5,9 @@ import { Logo } from "@/components/Logo";
 import { update, hash, emptyProfile, type Profile } from "@/lib/store";
 
 const ROLES: { id: Profile["role"]; title: string; text: string }[] = [
-  { id: "tradesperson", title: "I'm looking for work", text: "Tradespeople, labourers, operatives and cleaners" },
+  { id: "tradesperson", title: "I'm an operative", text: "Tradespeople, labourers, cleaners and site staff looking for work" },
   { id: "contractor", title: "I'm a subcontractor", text: "Trade firms: recruit and track your crew across sites" },
-  { id: "main-contractor", title: "I'm a main contractor", text: "Principal contractors: run your sites, hire subcontractors and track every trade" },
+  { id: "main-contractor", title: "I'm a principal contractor", text: "Run your sites and projects, hire subcontractors and track every trade" },
 ];
 
 export default function SignUp() {

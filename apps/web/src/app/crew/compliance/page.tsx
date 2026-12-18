@@ -39,7 +39,7 @@ function Compliance() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Compliance pack</h1>
-          <p className="text-sm text-slate-500">Upload once. Share with any main contractor. They always see your latest documents.</p>
+          <p className="text-sm text-slate-500">Upload once. Share with any principal contractor. They always see your latest documents.</p>
         </div>
         <SubTabs tabs={CREW_TABS} />
       </div>
@@ -53,7 +53,7 @@ function Compliance() {
         <div className="min-w-0 flex-1">
           <label className="label">Company name on the pack</label>
           <input className="input max-w-sm" value={company} placeholder="Your company" onChange={(e) => updateFirm((st) => ({ ...st, pack: { ...st.pack, company: e.target.value } }))} />
-          <p className="mt-1.5 text-sm text-slate-600">{ready === required.length ? "Your pack has everything main contractors usually ask for." : `${required.length - ready} required ${required.length - ready === 1 ? "document is" : "documents are"} missing or out of date.`}</p>
+          <p className="mt-1.5 text-sm text-slate-600">{ready === required.length ? "Your pack has everything principal contractors usually ask for." : `${required.length - ready} required ${required.length - ready === 1 ? "document is" : "documents are"} missing or out of date.`}</p>
         </div>
       </section>
 
@@ -104,7 +104,7 @@ function Compliance() {
           <div className="rounded-xl bg-amber-50 p-3"><div className="text-2xl font-semibold text-amber-600">{crewStates.filter((x) => x === "expiring").length}</div>expiring soon</div>
           <div className="rounded-xl bg-red-50 p-3"><div className="text-2xl font-semibold text-red-600">{crewStates.filter((x) => x === "expired").length}</div>expired</div>
         </div>
-        <p className="mt-2 text-xs text-slate-500">A main contractor sees each worker&apos;s card types and expiry dates, never card photos or personal details beyond name and trade.</p>
+        <p className="mt-2 text-xs text-slate-500">A principal contractor sees each worker&apos;s card types and expiry dates, never card photos or personal details beyond name and trade.</p>
       </section>
 
       <Sharing company={company} ready={ready === required.length} />
@@ -154,14 +154,14 @@ function Sharing({ company, ready }: { company: string; ready: boolean }) {
   return (
     <section className="card p-5">
       <h2 className="font-bold">Shared with</h2>
-      <p className="text-sm text-slate-500">Main contractors see {company || "your company"}&apos;s documents and crew tickets, and get the new version whenever you update one.</p>
+      <p className="text-sm text-slate-500">Principal contractors see {company || "your company"}&apos;s documents and crew tickets, and get the new version whenever you update one.</p>
       <form onSubmit={share} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-        <input className="input !py-2" list="contractor-list" placeholder="Main contractor" value={to} onChange={(e) => setTo(e.target.value)} />
+        <input className="input !py-2" list="contractor-list" placeholder="Principal contractor" value={to} onChange={(e) => setTo(e.target.value)} />
         <datalist id="contractor-list">{contractors.map((c) => <option key={c} value={c} />)}</datalist>
         <input className="input !py-2" placeholder="Site (optional)" value={site} onChange={(e) => setSite(e.target.value)} />
         <button className="btn-brand !py-2">Share pack</button>
       </form>
-      {!ready && <p className="mt-2 text-xs text-amber-700">You can share now, but the main contractor will see which documents are still missing.</p>}
+      {!ready && <p className="mt-2 text-xs text-amber-700">You can share now, but the principal contractor will see which documents are still missing.</p>}
       <ul className="mt-3 divide-y divide-slate-100">
         {f.pack.shares.map((sh) => (
           <li key={sh.id} className="flex items-center justify-between gap-3 py-2 text-sm">
