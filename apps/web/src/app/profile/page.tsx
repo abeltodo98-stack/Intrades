@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { NavBar } from "@/components/NavBar";
 import { RequireAccount } from "@/components/RequireAccount";
+import { endorsementCounts } from "@intrades/shared";
+import { useNetwork, member, resetNetwork, ME } from "@/lib/network";
 import { useDemo, profileStrength, reset, isPremium, update, expiryAlerts, historyStats, demoHistory, type CheckStatus, type Profile } from "@/lib/store";
 
 export default function ProfilePage() {
@@ -91,6 +93,7 @@ function ProfileView() {
       <WorkHistory p={p} />
       <WorkPhotos p={p} />
       <References p={p} />
+      <Endorsements />
 
       <section className="card grid grid-cols-2 gap-3 p-5 text-sm sm:grid-cols-3">
         <div><div className="text-slate-500">Paid as</div><div className="font-medium">{({ gross: "CIS gross", net: "CIS net", paye: "PAYE", "": "Not set" } as const)[p.cisStatus]}</div></div>
@@ -100,7 +103,7 @@ function ProfileView() {
           {p.dayRate && <label className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500"><input type="checkbox" checked={p.showDayRate} onChange={(e) => save({ showDayRate: e.target.checked })} /> Shown to firms</label>}</div>
       </section>
 
-      <button className="text-sm text-slate-500 underline" onClick={() => { reset(); router.replace("/signup"); }}>Sign out and clear demo data</button>
+      <button className="text-sm text-slate-500 underline" onClick={() => { reset(); resetNetwork(); router.replace("/signup"); }}>Sign out and clear demo data</button>
     </main>
   );
 }
@@ -231,6 +234,24 @@ function References({ p }: { p: Profile }) {
               {r.status === "received" ? <blockquote className="mt-1 border-l-2 border-amber-400 pl-3 text-slate-700">“{r.quote}”</blockquote>
                 : <p className="text-xs text-slate-500">Requested {r.requestedAt}. Waiting for their reply.</p>}
             </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Endorsements() {
+  const n = useNetwork();
+  const list = endorsementCounts(n.endorsements, ME);
+  return (
+    <section className="card p-5">
+      <div className="flex items-baseline justify-between"><h2 className="font-bold">Endorsements</h2><Link href="/network" className="text-sm font-semibold underline">{n.connections.length} connections</Link></div>
+      {list.length === 0 ? <p className="mt-1 text-sm text-slate-500">None yet. Connections you’ve worked with can vouch for your trades. <Link href="/network" className="underline">Grow your network</Link></p> : (
+        <ul className="mt-2 space-y-1.5 text-sm">
+          {list.map((e) => (
+            <li key={e.skill}><b>{e.skill}</b> <span className="rounded-full bg-slate-900 px-1.5 text-xs text-white">{e.count}</span>
+              <span className="text-slate-500"> from {e.from.map((id) => member(id)?.name).filter(Boolean).join(", ")}</span></li>
           ))}
         </ul>
       )}
