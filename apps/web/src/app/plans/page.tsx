@@ -4,7 +4,7 @@ import { RequireAccount } from "@/components/RequireAccount";
 import { useDemo, update, isPremium } from "@/lib/store";
 
 const PLANS = [
-  { id: "tradesperson", name: "Trades Premium", month: 4, year: 40, perks: ["Apply for jobs", "Message contractors and site managers", "Sites with 2+ years left", "\"Available now\" badge", "Priority in applicant lists", "Job alerts near you"] },
+  { id: "tradesperson", name: "Trades Premium", month: 4, year: 40, perks: ["Directions to every site", "Sites with 2+ years left", "\"Available now\" badge", "Priority in applicant lists", "See who viewed your profile"] },
   { id: "contractor", name: "Contractor", month: 20, year: 200, perks: ["Unlimited job posts", "Track workers across your sites", "List the sites you work on", "Contact other site managers"] },
   { id: "main-contractor", name: "Main contractor", month: 40, year: 400, perks: ["Unlimited sites and projects", "List every trade package on site", "Hire contractors and workers", "Track everyone on site"] },
 ];
@@ -23,6 +23,7 @@ function Plans() {
       <p className="text-center text-xs font-semibold tracking-[0.2em] text-amber-300">INTRADES PREMIUM</p>
       <h1 className="mt-2 text-center text-4xl font-semibold tracking-tight text-white">Get on site faster</h1>
       <p className="mt-2 text-center text-slate-400">First month free. Stay on and month two is half price. Cancel any time.</p>
+      <p className="mt-1 text-center text-sm text-slate-400">Applying, alerts, inductions and timesheets are free for every worker.</p>
       <div className="mt-10 grid gap-5 md:grid-cols-3">
         {PLANS.map((p) => (
           <div key={p.id} className={`card flex flex-col p-6 ${p.id === mine ? "relative ring-2 ring-amber-400 md:-translate-y-2" : ""}`}>
