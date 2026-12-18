@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { BUILDING_TYPE_LABELS, buildingType, isLikelyHiring, CATEGORY_LABELS, formatDate, timeLeft, describeDuration, hasLongRunway, likelyTrades, siteTags, type Site } from "@intrades/shared";
+import { useState } from "react";
 import { useDemo, update, isPremium } from "@/lib/store";
+import { applyToSite, blockersFor, setApplication } from "@/lib/apply";
 import { CATEGORY_COLOURS } from "@/lib/pins";
 import { SitePhoto } from "./SitePhoto";
 import { PinIcon } from "./MapLegend";
@@ -19,6 +21,14 @@ export function SiteDetail({ site, distance, sharing = 0, onClose }: { site: Sit
   const tags = siteTags(site);
   const mine = new Set(s.profile?.trades ?? []);
   const firm = COMPANIES.find((c) => companyMatches(site.contractor, c.match));
+  const app = s.applications.find((a) => a.siteId === site.id && a.status !== "withdrawn");
+  const [tried, setTried] = useState<{ id: string; missing: string[] } | null>(null);
+  const blocked = tried?.id === site.id ? tried.missing : [];
+  function apply() {
+    const missing = s.profile ? blockersFor(s.profile) : ["Profile"];
+    setTried({ id: site.id, missing });
+    if (!missing.length) applyToSite(site, s.profile!);
+  }
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-4">
@@ -81,14 +91,38 @@ export function SiteDetail({ site, distance, sharing = 0, onClose }: { site: Sit
           From a public contract notice on <a className="underline" href={site.sourceUrl} target="_blank" rel="noreferrer">Contracts Finder</a>. The pin is the postcode in the notice, which is sometimes the client’s office rather than the site itself.
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-2 border-t border-slate-200 p-3">
-        <button className="btn-ghost" onClick={() => update((st) => ({ ...st, savedSites: notified ? st.savedSites.filter((x) => x !== site.id) : [...st.savedSites, site.id] }))}>
-          {notified ? "✓ Notifying you" : "🔔 Notify me"}
+      {app && (
+        <div className="border-t border-green-200 bg-green-50 p-3 text-sm">
+          <div className="flex items-start justify-between gap-2">
+            <p className="font-semibold text-green-900">✓ Applied as {app.trade}{app.status === "offered" && ` · offer to start ${formatDate(app.startDate)}`}</p>
+            <button className="shrink-0 text-xs text-green-800 underline" onClick={() => setApplication(site.id, { status: "withdrawn" })}>Withdraw</button>
+          </div>
+          <p className="mt-0.5 text-xs text-green-800">Your verified profile has gone to {app.contractor}. No forms, no CV.</p>
+          <div className="mt-2 flex gap-3 text-xs font-semibold">
+            <Link href="/work" className="text-green-900 underline">Track in My work</Link>
+            <Link href={`/work/induction/${site.id}`} className="text-green-900 underline">{s.inductions[site.id] ? "✓ Induction done" : "Do the site induction now"}</Link>
+          </div>
+        </div>
+      )}
+      {!app && blocked.length > 0 && (
+        <div className="border-t border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <p><b>Add {blocked.join(", ")}</b> to your profile first. Firms need these to take you on, and then every application is one tap.</p>
+          <Link href="/profile/setup" className="mt-1 inline-block text-xs font-semibold underline">Finish my profile</Link>
+        </div>
+      )}
+      <div className="grid grid-cols-[1fr_1fr_1.4fr] gap-2 border-t border-slate-200 p-3">
+        <button className="btn-ghost px-2 text-sm" onClick={() => update((st) => ({ ...st, savedSites: notified ? st.savedSites.filter((x) => x !== site.id) : [...st.savedSites, site.id] }))}>
+          {notified ? "✓ Notifying" : "🔔 Notify me"}
         </button>
         {isPremium(s) ? (
-          <a className="btn-primary" href={`https://www.google.com/maps/dir/?api=1&destination=${site.lat},${site.lng}`} target="_blank" rel="noreferrer">Directions</a>
+          <a className="btn-ghost px-2 text-sm" href={`https://www.google.com/maps/dir/?api=1&destination=${site.lat},${site.lng}`} target="_blank" rel="noreferrer">Directions</a>
         ) : (
-          <Link className="btn-brand" href="/plans">Unlock applying</Link>
+          <Link className="btn-ghost whitespace-nowrap px-2 text-sm" href="/plans">🔒 Directions</Link>
+        )}
+        {app ? (
+          <Link className="btn-primary px-2 text-sm" href="/work">✓ Applied</Link>
+        ) : (
+          <button className="btn-brand px-2 text-sm" onClick={apply}>⚡ Apply in one tap</button>
         )}
       </div>
     </div>
