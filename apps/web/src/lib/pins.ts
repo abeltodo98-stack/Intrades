@@ -80,8 +80,8 @@ export const PIN_VIEWBOX = { x: -2.5, y: -1, w: 37, h: 44 };
 
 export const pinImageId = (category: SiteCategory, type: BuildingType, hiring = false) => `pin-${category}-${type}${hiring ? "-hiring" : ""}`;
 
-/** Amber dot on the top-right of a pin for sites likely hiring now. */
-export const HIRING_BADGE = { cx: 29.5, cy: 3.5, r: 4.2, colour: "#f59e0b" };
+/** Bright green "online" dot on the top-right of a pin for sites likely hiring now. */
+export const HIRING_BADGE = { cx: 29.5, cy: 3.5, r: 4.4, colour: "#22c55e" };
 
 /** Renders one pin into ImageData for MapLibre. */
 export function drawPin(colour: string, type: BuildingType, hiring = false, pixelRatio = 2) {

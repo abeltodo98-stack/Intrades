@@ -173,7 +173,7 @@ function Finder() {
                 className={`group mx-2 mt-2 rounded-xl border p-3.5 text-left transition ${selected === x.id ? "border-amber-300 bg-amber-50/60 ring-4 ring-amber-100" : "border-transparent hover:border-slate-200 hover:bg-white hover:shadow-[0_8px_24px_-16px_rgba(15,23,42,0.35)]"}`}>
                 <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   <span className="inline-flex items-center gap-1.5"><PinIcon type={buildingType(x)} colour={CATEGORY_COLOURS[x.category]} size={18} title={BUILDING_TYPE_LABELS[buildingType(x)]} hiring={isLikelyHiring(x)} />{CATEGORY_LABELS[x.category]}
-                    {isLikelyHiring(x) && <span className="rounded-full bg-amber-100 px-1.5 py-px text-[10px] normal-case tracking-normal text-amber-800">Likely hiring</span>}</span>
+                    {isLikelyHiring(x) && <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-1.5 py-px text-[10px] normal-case tracking-normal text-green-700"><span className="h-1.5 w-1.5 rounded-full bg-green-500" />Likely hiring</span>}</span>
                   {x.distance != null && <span className="normal-case tracking-normal text-slate-400">{x.distance.toFixed(1)} mi</span>}
                 </div>
                 <div className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug text-slate-900">{x.name}</div>
