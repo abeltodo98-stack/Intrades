@@ -28,7 +28,7 @@ function Doc() {
   return (
     <main className="mx-auto w-full max-w-4xl p-4 print:max-w-none print:p-0">
       <div className="print:hidden mb-4 flex items-center justify-between gap-2">
-        <Link href="/hub" className="text-sm underline">← Back to the hub</Link>
+        <button className="text-sm underline" onClick={() => history.back()}>← Back</button>
         <button className="btn-brand" onClick={() => window.print()}>🖨️ Print or save as PDF</button>
       </div>
       {doc === "qr" && <QrSheet siteId={p.get("site") ?? "st0"} />}

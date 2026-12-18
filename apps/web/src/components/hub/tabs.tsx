@@ -27,16 +27,17 @@ export function canVerify(v: HubViewer) {
   return v.lens !== "operative";
 }
 
-export function SnagsTab({ v, siteId }: { v: HubViewer; siteId: string }) {
+export function SnagsTab({ v, siteId, category }: { v: HubViewer; siteId: string; category?: "quality" | "safety" }) {
   const q = useQuality();
   const t = useTeam();
   const [state, setState] = useState<Issue["state"]>("open");
-  const [cat, setCat] = useState<"all" | "quality" | "safety">("all");
+  const [catPick, setCat] = useState<"all" | "quality" | "safety">("all");
+  const cat = category ?? catPick;
   const [co, setCo] = useState("");
   const [zone, setZone] = useState("");
   const [mine, setMine] = useState(v.lens === "operative");
   const [raising, setRaising] = useState(false);
-  const all = t.issues.filter((i) => i.siteId === siteId);
+  const all = t.issues.filter((i) => i.siteId === siteId && (!category || (i.category ?? "quality") === category));
   const base = all.filter((i) => (cat === "all" || (i.category ?? "quality") === cat) && (!co || i.company === co) && (!zone || zoneOf(q.locations, i.locationId) === zone) && (!mine || isMine(i, v)));
   const shown = base.filter((i) => i.state === state).sort((a, b) => (a.severity === "high" ? -1 : 0) - (b.severity === "high" ? -1 : 0) || a.due.localeCompare(b.due));
   const cos = [...new Set(all.map((i) => i.company))].sort();
@@ -48,16 +49,16 @@ export function SnagsTab({ v, siteId }: { v: HubViewer; siteId: string }) {
         <Stat label="Open" value={open.length} tone={open.length ? "warn" : "good"} />
         <Stat label="Overdue" value={open.filter((i) => i.due < today()).length} tone={open.some((i) => i.due < today()) ? "bad" : "good"} />
         <Stat label="Fixed, to check" value={all.filter((i) => i.state === "fixed").length} />
-        <Stat label="Safety, open" value={open.filter((i) => i.category === "safety").length} tone={open.some((i) => i.category === "safety") ? "bad" : "good"} />
+        <Stat label="High risk, open" value={open.filter((i) => i.severity === "high").length} tone={open.some((i) => i.severity === "high") ? "bad" : "good"} />
       </div>
       <div className="flex flex-wrap gap-2">
         <ScanButton />
         <button className="btn-ghost" onClick={() => setRaising(true)}>+ Raise without scanning</button>
       </div>
-      {raising && <RaiseSnagForm v={v} siteId={siteId} onDone={() => setRaising(false)} />}
+      {raising && <RaiseSnagForm v={v} siteId={siteId} category={category} onDone={() => setRaising(false)} />}
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {v.lens === "operative" && <label className="flex items-center gap-1.5"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />Only mine</label>}
-        <select className="input w-auto py-1" value={cat} onChange={(e) => setCat(e.target.value as typeof cat)} aria-label="Type"><option value="all">Quality and safety</option><option value="quality">Quality snags</option><option value="safety">Safety issues</option></select>
+        {!category && <select className="input w-auto py-1" value={cat} onChange={(e) => setCat(e.target.value as typeof cat)} aria-label="Type"><option value="all">Quality and safety</option><option value="quality">Quality snags</option><option value="safety">Safety issues</option></select>}
         <select className="input w-auto py-1" value={co} onChange={(e) => setCo(e.target.value)} aria-label="Company"><option value="">Every company</option>{cos.map((c) => <option key={c}>{c}</option>)}</select>
         <select className="input w-auto py-1" value={zone} onChange={(e) => setZone(e.target.value)} aria-label="Zone"><option value="">Every zone</option>{zones.map((z) => <option key={z}>{z}</option>)}</select>
       </div>

@@ -46,10 +46,10 @@ function StaffView() {
         </div>
         <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-slate-900">{STAFF_VIEWS[v.view].label}</span>
       </header>
-      <Link href={`/hub?as=${v.id}`} className="card flex items-center justify-between gap-3 border-2 border-amber-300 p-4 hover:bg-amber-50">
-        <span><b>🦺 Quality and safety hub</b><span className="block text-sm text-slate-600">Snags by location QR, {v.view === "inspector" ? "ITPs and hold points, permits, incidents, audits and equipment checks" : "permits, incidents, handover and the weekly report"}</span></span>
-        <span className="text-xl">→</span>
-      </Link>
+      <div className="card flex flex-wrap items-center justify-between gap-3 border-2 border-amber-300 p-4">
+        <span><b>Site QC and H&amp;S</b><span className="block text-sm text-slate-600">Snags by location QR, ITPs and handover in QC; permits, incidents, audits and checks in H&amp;S</span></span>
+        <span className="flex flex-wrap gap-2">{sites.map((s) => <span key={s.id} className="flex gap-1"><Link className="btn-ghost py-1.5 text-sm" href={`/my-sites/${s.id}/qc?as=${v.id}`}>🔧 QC{sites.length > 1 ? ` · ${s.name.split(",")[0]}` : ""}</Link><Link className="btn-ghost py-1.5 text-sm" href={`/my-sites/${s.id}/hs?as=${v.id}`}>🦺 H&amp;S</Link></span>)}</span>
+      </div>
       {v.visitor && <p className="text-sm text-slate-600">Added as a visitor by {t.companyName} until {vis!.until}. Their own profile, work history and network stay theirs.</p>}
       <nav className="flex gap-1 overflow-x-auto text-sm">{tools.map((x) => <a key={x} href={`#${x}`} className="shrink-0 rounded-full bg-white px-3 py-1 ring-1 ring-slate-200 hover:ring-amber-400">{STAFF_TOOL_LABELS[x]}</a>)}</nav>
       {sites.length ? tools.map((tool) => <ToolPanel key={tool} tool={tool} f={f} t={t} v={v} sites={sites} />) : <div className="card p-8 text-center text-slate-600">No sites assigned. Add sites from the team page.</div>}
