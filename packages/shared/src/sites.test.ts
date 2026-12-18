@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { workGroup } from "./types.ts";
-import { timeLeft, hasLongRunway, distanceMiles, categoriseCpv, categoriseSite, buildingType, filterSites } from "./sites.ts";
+import { timeLeft, hasLongRunway, isLikelyHiring, distanceMiles, categoriseCpv, categoriseSite, buildingType, filterSites } from "./sites.ts";
 import type { Site } from "./types.ts";
 
 const now = new Date("2026-12-14T12:00:00Z");
@@ -21,6 +21,13 @@ test("timeLeft for upcoming and finished sites", () => {
 test("hasLongRunway needs two years left", () => {
   assert.equal(hasLongRunway({ startDate: "2026-01-01", endDate: "2029-01-01" }, now), true);
   assert.equal(hasLongRunway({ startDate: "2026-01-01", endDate: "2028-06-01" }, now), false);
+});
+
+test("isLikelyHiring flags sites about to start or recently started", () => {
+  assert.equal(isLikelyHiring({ startDate: "2027-02-01", endDate: "2028-01-01" }, now), true);
+  assert.equal(isLikelyHiring({ startDate: "2027-09-01", endDate: "2028-01-01" }, now), false);
+  assert.equal(isLikelyHiring({ startDate: "2026-10-01", endDate: "2028-01-01" }, now), true);
+  assert.equal(isLikelyHiring({ startDate: "2025-01-01", endDate: "2028-01-01" }, now), false);
 });
 
 test("distanceMiles London to Birmingham is about 100 miles", () => {

@@ -1,10 +1,10 @@
 "use client";
 import { useMemo, useState } from "react";
-import { BUILDING_TYPE_LABELS, WORK_GROUPS, buildingType, workGroup, type BuildingType, type Site, type WorkGroup } from "@intrades/shared";
-import { BUILDING_SHAPES, GROUP_COLOURS, PIN_BASE, PIN_VIEWBOX, type Highlight } from "@/lib/pins";
+import { BUILDING_TYPE_LABELS, WORK_GROUPS, buildingType, isLikelyHiring, workGroup, type BuildingType, type Site, type WorkGroup } from "@intrades/shared";
+import { BUILDING_SHAPES, GROUP_COLOURS, HIRING_BADGE, PIN_BASE, PIN_VIEWBOX, type Highlight } from "@/lib/pins";
 
 /** The same building pin as on the map, as an inline SVG. */
-export function PinIcon({ type, colour, size = 22, title }: { type: BuildingType; colour: string; size?: number; title?: string }) {
+export function PinIcon({ type, colour, size = 22, title, hiring = false }: { type: BuildingType; colour: string; size?: number; title?: string; hiring?: boolean }) {
   const s = BUILDING_SHAPES[type];
   const v = PIN_VIEWBOX;
   return (
@@ -12,6 +12,7 @@ export function PinIcon({ type, colour, size = 22, title }: { type: BuildingType
       {title && <title>{title}</title>}
       <path d={`${s.body} ${PIN_BASE}`} fill={colour} stroke="#fff" strokeWidth={3} strokeLinejoin="round" paintOrder="stroke" />
       {s.detail && <path d={s.detail} fill="#fff" />}
+      {hiring && <circle cx={HIRING_BADGE.cx} cy={HIRING_BADGE.cy} r={HIRING_BADGE.r} fill={HIRING_BADGE.colour} stroke="#fff" strokeWidth={2} />}
     </svg>
   );
 }
@@ -29,12 +30,13 @@ export function MapLegend({ sites, highlight, onHighlight, className = "" }: {
     for (const s of sites) {
       c[`group:${workGroup(s.category)}`] = (c[`group:${workGroup(s.category)}`] ?? 0) + 1;
       c[`shape:${buildingType(s)}`] = (c[`shape:${buildingType(s)}`] ?? 0) + 1;
+      if (isLikelyHiring(s)) c["hiring:hiring"] = (c["hiring:hiring"] ?? 0) + 1;
     }
     return c;
   }, [sites]);
   const isOn = (h: NonNullable<Highlight>) => highlight?.kind === h.kind && highlight.id === h.id;
   const pick = (h: NonNullable<Highlight>) => onHighlight(isOn(h) ? null : h);
-  const label = highlight ? (highlight.kind === "group" ? WORK_GROUPS.find((g) => g.id === highlight.id)!.label : BUILDING_TYPE_LABELS[highlight.id]) : "";
+  const label = !highlight ? "" : highlight.kind === "group" ? WORK_GROUPS.find((g) => g.id === highlight.id)!.label : highlight.kind === "shape" ? BUILDING_TYPE_LABELS[highlight.id] : "Likely hiring now";
   const row = (on: boolean, n: number) =>
     `flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-xs transition ${on ? "bg-amber-100 font-semibold text-slate-900 ring-1 ring-amber-300" : n ? "hover:bg-slate-100" : "opacity-40"}`;
   return (
@@ -82,6 +84,12 @@ export function MapLegend({ sites, highlight, onHighlight, className = "" }: {
               );
             })}
           </ul>
+          <h3 className="mt-3 px-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Badge</h3>
+          <button type="button" disabled={!counts["hiring:hiring"]} onClick={() => pick({ kind: "hiring", id: "hiring" })} className={`mt-1 ${row(isOn({ kind: "hiring", id: "hiring" }), counts["hiring:hiring"] ?? 0)}`}>
+            <span className="flex w-6 justify-center"><PinIcon type="commercial" colour="#475569" size={24} hiring /></span>
+            <span className="flex-1">Likely hiring now<span className="block text-[10px] font-normal text-slate-400">Starting soon or just started</span></span>
+            <span className="text-slate-400">{counts["hiring:hiring"] ?? 0}</span>
+          </button>
           <p className="mt-2 px-1.5 text-[11px] leading-snug text-slate-500">Tap a colour or shape to pick out those sites. Shapes are read from each public notice, so a few may be a best guess.</p>
         </div>
       )}

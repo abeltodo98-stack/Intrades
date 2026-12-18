@@ -78,10 +78,13 @@ export const PIN_BASE = "M1.5 30 H30.5 V33 H1.5 Z M12.5 32.5 L16 40 L19.5 32.5 Z
 /** Pin artwork extends from about (-1.5, 0) to (33.5, 41.5) once outlined. */
 export const PIN_VIEWBOX = { x: -2.5, y: -1, w: 37, h: 44 };
 
-export const pinImageId = (category: SiteCategory, type: BuildingType) => `pin-${category}-${type}`;
+export const pinImageId = (category: SiteCategory, type: BuildingType, hiring = false) => `pin-${category}-${type}${hiring ? "-hiring" : ""}`;
+
+/** Amber dot on the top-right of a pin for sites likely hiring now. */
+export const HIRING_BADGE = { cx: 29.5, cy: 3.5, r: 4.2, colour: "#f59e0b" };
 
 /** Renders one pin into ImageData for MapLibre. */
-export function drawPin(colour: string, type: BuildingType, pixelRatio = 2) {
+export function drawPin(colour: string, type: BuildingType, hiring = false, pixelRatio = 2) {
   const scale = 1.05; // map units per grid unit
   const w = Math.ceil(PIN_VIEWBOX.w * scale), h = Math.ceil(PIN_VIEWBOX.h * scale);
   const c = document.createElement("canvas");
@@ -98,8 +101,13 @@ export function drawPin(colour: string, type: BuildingType, pixelRatio = 2) {
   ctx.shadowColor = "transparent";
   ctx.fillStyle = colour; ctx.fill(body);
   if (shape.detail) { ctx.fillStyle = "#ffffff"; ctx.fill(new Path2D(shape.detail)); }
+  if (hiring) {
+    const b = HIRING_BADGE;
+    ctx.beginPath(); ctx.arc(b.cx, b.cy, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = b.colour; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+  }
   return ctx.getImageData(0, 0, c.width, c.height);
 }
 
 /** A map key entry the user has picked: matching pins are enlarged and the map flies to them. */
-export type Highlight = { kind: "group"; id: WorkGroup } | { kind: "shape"; id: BuildingType } | null;
+export type Highlight = { kind: "group"; id: WorkGroup } | { kind: "shape"; id: BuildingType } | { kind: "hiring"; id: "hiring" } | null;

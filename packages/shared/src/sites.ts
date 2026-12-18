@@ -81,6 +81,17 @@ export function timeLeft(site: Pick<Site, "startDate" | "endDate">, now: Date = 
   return { status: "active", totalDays, daysLeft, daysUntilStart: 0, label: `${describeDuration(daysLeft)} left` };
 }
 
+/**
+ * Public notices don't say who is hiring, so this flags sites in the phase when crews are usually taken on:
+ * starting within the next 3 months, or started in the last 6 months. Replaced by real job posts once contractors list sites.
+ */
+export function isLikelyHiring(site: Pick<Site, "startDate" | "endDate">, now: Date = new Date()): boolean {
+  const t = timeLeft(site, now);
+  if (t.status === "upcoming") return t.daysUntilStart <= 90;
+  if (t.status !== "active") return false;
+  return t.totalDays - t.daysLeft <= 183;
+}
+
 /** Sites with at least two years of work remaining (premium filter). */
 export function hasLongRunway(site: Pick<Site, "startDate" | "endDate">, now: Date = new Date()): boolean {
   const t = timeLeft(site, now);

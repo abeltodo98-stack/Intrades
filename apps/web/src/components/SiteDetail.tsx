@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { BUILDING_TYPE_LABELS, buildingType, CATEGORY_LABELS, formatDate, timeLeft, describeDuration, hasLongRunway, likelyTrades, siteTags, type Site } from "@intrades/shared";
+import { BUILDING_TYPE_LABELS, buildingType, isLikelyHiring, CATEGORY_LABELS, formatDate, timeLeft, describeDuration, hasLongRunway, likelyTrades, siteTags, type Site } from "@intrades/shared";
 import { useDemo, update, isPremium } from "@/lib/store";
 import { CATEGORY_COLOURS } from "@/lib/pins";
 import { SitePhoto } from "./SitePhoto";
@@ -20,8 +20,9 @@ export function SiteDetail({ site, distance, sharing = 0, onClose }: { site: Sit
       <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-4">
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <PinIcon type={buildingType(site)} colour={CATEGORY_COLOURS[site.category]} size={20} />
+            <PinIcon type={buildingType(site)} colour={CATEGORY_COLOURS[site.category]} size={20} hiring={isLikelyHiring(site)} />
             {CATEGORY_LABELS[site.category]} · {BUILDING_TYPE_LABELS[buildingType(site)]}
+            {isLikelyHiring(site) && <span className="rounded-full bg-amber-100 px-2 py-0.5 normal-case tracking-normal text-amber-800" title="Starting soon or just started, when crews are usually taken on">Likely hiring</span>}
           </span>
           <h2 className="mt-1 text-lg font-bold leading-snug">{site.name}</h2>
           <p className="text-sm text-slate-600">{site.postcode}{distance != null && ` · ${distance.toFixed(1)} miles away`}</p>
