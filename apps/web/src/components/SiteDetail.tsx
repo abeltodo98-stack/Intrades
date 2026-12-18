@@ -9,11 +9,14 @@ import { SitePhoto } from "./SitePhoto";
 import { PinIcon } from "./MapLegend";
 import { SiteQA } from "./SiteQA";
 import { COMPANIES } from "@/lib/network";
-import { companyMatches } from "@intrades/shared";
+import { companyMatches, jobOpen, PARKING_LABELS, startLabel } from "@intrades/shared";
+import { useJobs } from "@/lib/jobs";
 
 
-export function SiteDetail({ site, distance, sharing = 0, onClose }: { site: Site; distance: number | null; sharing?: number; onClose: () => void }) {
+export function SiteDetail({ site, distance, sharing = 0, onClose, onOpenJob }: { site: Site; distance: number | null; sharing?: number; onClose: () => void; onOpenJob?: (id: string) => void }) {
   const s = useDemo();
+  const { jobs } = useJobs();
+  const posts = (jobs ?? []).filter((j) => j.siteId === site.id && jobOpen(j));
   const t = timeLeft(site);
   const elapsed = t.totalDays ? Math.min(1, Math.max(0, (t.totalDays - t.daysLeft) / t.totalDays)) : 0;
   const notified = s.savedSites.includes(site.id);
@@ -57,6 +60,25 @@ export function SiteDetail({ site, distance, sharing = 0, onClose }: { site: Sit
           <p className="mt-1 text-sm text-slate-400">Total duration {describeDuration(t.totalDays)}</p>
         </section>
 
+        {posts.length > 0 && (
+          <section className="rounded-xl border border-green-200 bg-green-50 p-3">
+            <h3 className="text-sm font-bold text-green-900">💷 {posts.length} job{posts.length === 1 ? "" : "s"} posted here</h3>
+            <ul className="mt-2 space-y-1.5">
+              {posts.map((j) => (
+                <li key={j.id}>
+                  {onOpenJob ? (
+                    <button type="button" onClick={() => onOpenJob(j.id)} className="flex w-full items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-left text-sm hover:ring-2 hover:ring-green-300">
+                      <span><b>{j.trade}</b><span className="block text-xs text-slate-500">{startLabel(j)} · {j.weeks} wk · {j.firm}</span></span><span className="font-bold">£{j.dayRate}</span>
+                    </button>
+                  ) : (
+                    <Link href={`/jobs/${j.id}`} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm"><b>{j.trade}</b><span className="font-bold">£{j.dayRate}</span></Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-green-900">🅿 {PARKING_LABELS[posts[0].parking]}{posts[0].parkingNote && `. ${posts[0].parkingNote}`}{posts[0].station && ` · 🚆 station ${posts[0].station.walkMinutes} min walk`}</p>
+          </section>
+        )}
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">{tags.map((t) => <span key={t} className="chip border-slate-900 bg-slate-900 text-xs text-white">{t}</span>)}</div>
         )}

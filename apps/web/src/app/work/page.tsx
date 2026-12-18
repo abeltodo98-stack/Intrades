@@ -6,6 +6,9 @@ import { RequireAccount } from "@/components/RequireAccount";
 import { WorkTabs } from "@/components/WorkTabs";
 import { useDemo, type Application } from "@/lib/store";
 import { setApplication } from "@/lib/apply";
+import { useJobsState, siteKey } from "@/lib/jobs";
+import { HireSteps, liveStage, UrgentTag } from "@/components/JobsUI";
+import { startLabel } from "@intrades/shared";
 
 export default function WorkPage() {
   return <RequireAccount><NavBar /><WorkTabs /><Applications /></RequireAccount>;
@@ -35,6 +38,7 @@ function Applications() {
         </Link>
       ))}
 
+      <JobHires />
       {apps.length === 0 ? (
         <section className="card p-8 text-center">
           <p className="text-4xl">⚡</p>
@@ -89,5 +93,34 @@ function AppCard({ a, inducted, onSite }: { a: Application; inducted: boolean; o
         </div>
       )}
     </li>
+  );
+}
+
+/** Quick hires from job posts: where each one is, and the next step. */
+function JobHires() {
+  const s = useDemo();
+  const hires = useJobsState().hires.filter((h) => h.stage !== "withdrawn" && h.stage !== "declined");
+  if (!hires.length) return null;
+  return (
+    <section className="space-y-2">
+      <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">Job posts</h2>
+      {hires.map((h) => {
+        const stage = liveStage(h, !!s.inductions[siteKey(h.job)]);
+        const next = { applied: "Waiting for the firm", offered: "Offer to accept", accepted: "Do the induction", inducted: "Get your gate pass", pass: "Gate pass ready" }[stage as "applied"] ?? "";
+        return (
+          <Link key={h.id} href={stage === "pass" ? `/jobs/${h.jobId}/pass` : `/jobs/${h.jobId}`} className="card block p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                {h.job.shortNotice && <UrgentTag />}
+                <h3 className="mt-0.5 font-semibold leading-snug">{h.job.title}</h3>
+                <p className="text-sm text-slate-500">{h.job.firm} · {h.job.postcode} · £{h.job.dayRate}/day · starts {startLabel(h.job)}</p>
+              </div>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${stage === "offered" || stage === "accepted" || stage === "inducted" ? "bg-amber-400 text-slate-900" : stage === "pass" ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-600"}`}>{next}</span>
+            </div>
+            <div className="mt-3"><HireSteps stage={stage} /></div>
+          </Link>
+        );
+      })}
+    </section>
   );
 }

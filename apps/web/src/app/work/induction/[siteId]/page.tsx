@@ -1,21 +1,24 @@
 "use client";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
 import { leadFirm, inductionFor, inductionPassed, formatDate, type SiteCategory } from "@intrades/shared";
 import { NavBar } from "@/components/NavBar";
 import { RequireAccount } from "@/components/RequireAccount";
 import { useDemo, update } from "@/lib/store";
 import { useSites } from "@/lib/sites";
+import { useJobsState } from "@/lib/jobs";
 
 export default function InductionPage() {
-  return <RequireAccount><NavBar /><InductionView /></RequireAccount>;
+  return <RequireAccount><NavBar /><Suspense><InductionView /></Suspense></RequireAccount>;
 }
 
 function InductionView() {
   const { siteId } = useParams<{ siteId: string }>();
   const s = useDemo();
   const sites = useSites();
+  const jobId = useSearchParams().get("job");
+  const hired = useJobsState().hires.find((h) => h.jobId === jobId);
   const app = s.applications.find((a) => a.siteId === siteId);
   const found = sites?.find((x) => x.id === siteId);
   const site = useMemo(
@@ -54,6 +57,7 @@ function InductionView() {
           </div>
           <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">Show this at the gate on day one. {leadFirm(site.contractor)} still checks your CSCS card and gives a short site walk-round.</p>
         </section>
+        {hired && <Link href={`/jobs/${hired.jobId}`} className="btn-brand w-full">Next: get your gate pass for {hired.job.trade}</Link>}
         <div className="flex gap-2">
           <Link href="/work" className="btn-ghost flex-1">Back to My work</Link>
           {app?.status === "offered" && <Link href={`/work/timesheet?site=${siteId}`} className="btn-primary flex-1">Clock in on day one</Link>}
