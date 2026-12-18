@@ -4,3 +4,4 @@ export * from "./trades.ts";
 export * from "./network.ts";
 export * from "./worker.ts";
 export * from "./firm.ts";
+export * from "./staff.ts";

@@ -2,8 +2,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
-import { useEffect } from "react";
-import { useDemo, isPremium } from "@/lib/store";
+import { useEffect, useRef, useState } from "react";
+import { AccountSwitch } from "./AccountSwitch";
+import { DemoSwitcher } from "./DemoSwitcher";
+import { useDemo, isPremium, activeRole, canSwitchHats, currentHat } from "@/lib/store";
 import { useNetwork } from "@/lib/network";
 import { useAlerts } from "@/lib/sites";
 
@@ -30,9 +32,11 @@ export function NavBar() {
   const n = useNetwork();
   const badge: Record<string, number> = { "/work": fresh.length, "/network": s.hydrated ? n.incoming.length : 0, "/messages": s.hydrated ? n.unread.length : 0 };
   // Firms see their own tools in place of the worker's "My work".
-  const roleLink = s.hydrated && s.profile ? ROLE_LINKS[s.profile.role] : undefined;
+  const roleLink = s.hydrated && s.profile ? ROLE_LINKS[activeRole(s)] : undefined;
   const links = roleLink ? LINKS.map((l) => (l.href === "/work" ? roleLink : l)) : LINKS;
   return (
+    <>
+    <DemoSwitcher />
     <header className="print:hidden sticky top-0 z-30 flex h-14 items-center justify-between border-b border-amber-400/20 bg-[linear-gradient(90deg,#0b1220,#111a2e)] px-3 text-white sm:px-5">
       <Link href="/map" className="shrink-0" aria-label="Intrades"><Logo className="max-[400px]:[&>span]:hidden" /></Link>
       <nav className="flex items-center gap-0.5 text-[13px] sm:gap-1 sm:text-sm">
@@ -43,15 +47,47 @@ export function NavBar() {
             {badge[l.href] > 0 && <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 sm:static sm:ml-1 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-900">{badge[l.href]}</span>}
           </Link>
         ))}
-        {s.hydrated && s.profile && (
-          <Link href="/profile" className="ml-1.5 hidden h-8 w-8 overflow-hidden rounded-full ring-2 ring-amber-400/70 sm:block" title={s.profile.fullName}>
-            {s.profile.photo ? <img src={s.profile.photo} alt="" className="h-full w-full object-cover" /> :
-              <span className="flex h-full w-full items-center justify-center bg-slate-700 text-xs font-bold">{s.profile.fullName.slice(0, 1)}</span>}
-          </Link>
-        )}
+        {s.hydrated && s.profile && <AccountMenu />}
         {s.hydrated && isPremium(s) && <span className="ml-1 rounded-full bg-gradient-to-b from-amber-300 to-amber-400 px-2 py-0.5 text-[11px] font-bold tracking-wide text-slate-900">PRO</span>}
       </nav>
     </header>
+    </>
+  );
+}
+
+/** Avatar with a menu: switch between your operative profile and your company, or open team tools. */
+function AccountMenu() {
+  const s = useDemo();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+  const p = s.profile!;
+  const company = canSwitchHats(s) && currentHat(s) === "subcontractor";
+  return (
+    <div ref={ref} className="relative ml-1.5 hidden sm:block">
+      <button onClick={() => setOpen(!open)} aria-label="Account menu" aria-expanded={open} title={p.fullName}
+        className={`flex h-8 items-center gap-1 overflow-hidden rounded-full ring-2 ${company ? "bg-amber-400 pl-0.5 pr-2 ring-amber-300" : "w-8 ring-amber-400/70"}`}>
+        <span className="h-7 w-7 shrink-0 overflow-hidden rounded-full">
+          {p.photo ? <img src={p.photo} alt="" className="h-full w-full object-cover" /> :
+            <span className="flex h-full w-full items-center justify-center bg-slate-700 text-xs font-bold">{p.fullName.slice(0, 1)}</span>}
+        </span>
+        {company && <span className="text-[11px] font-bold text-slate-900">Ltd</span>}
+      </button>
+      {open && (
+        <div className="absolute right-0 top-10 w-80 rounded-2xl border border-slate-200 bg-white p-2 text-slate-900 shadow-2xl">
+          <p className="px-3 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{p.role === "main-contractor" ? "Company" : "Switch account"}</p>
+          <AccountSwitch compact onPick={() => setOpen(false)} />
+          <div className="mt-1 border-t border-slate-100 pt-1">
+            <Link href="/profile" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">View profile</Link>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

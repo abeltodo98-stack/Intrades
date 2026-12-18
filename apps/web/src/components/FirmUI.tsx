@@ -2,19 +2,29 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ExpiryState } from "@intrades/shared";
-import { useDemo, update, type Profile } from "@/lib/store";
+import { useDemo, update, activeRole, canSwitchHats, switchHat, type Profile } from "@/lib/store";
 
 const ROLE_NAMES: Record<Profile["role"], string> = { tradesperson: "an operative", contractor: "a subcontractor", "main-contractor": "a principal contractor" };
 
 /** Shown on firm tools when the demo account has another role, with a one-tap switch so every screen can be tried. */
 export function RoleNotice({ forRole }: { forRole: Profile["role"] }) {
   const s = useDemo();
-  const role = s.profile?.role;
-  if (!role || role === forRole) return null;
+  if (!s.profile) return null;
+  const role = activeRole(s);
+  if (role === forRole) return null;
+  if (canSwitchHats(s) && (forRole === "contractor" || forRole === "tradesperson")) {
+    const toCompany = forRole === "contractor";
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-sm text-sky-900">
+        <span>{toCompany ? `You're using your operative profile. These tools are on your company side${s.company ? `, ${s.company.name}` : ""}.` : "You're on your company side. This is for your own operative profile."}</span>
+        <button className="font-semibold underline" onClick={() => switchHat(toCompany ? "subcontractor" : "operative")}>{toCompany ? "Switch to company" : "Switch to operative"}</button>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-sm text-sky-900">
       <span>These tools are for {ROLE_NAMES[forRole].replace(/^an? /, "")}s. Your demo account is {ROLE_NAMES[role]}.</span>
-      <button className="font-semibold underline" onClick={() => update((st) => ({ ...st, profile: { ...st.profile!, role: forRole } }))}>
+      <button className="font-semibold underline" onClick={() => update((st) => ({ ...st, hat: null, profile: { ...st.profile!, role: forRole } }))}>
         Switch demo account to {ROLE_NAMES[forRole].replace(/^an? /, "")}
       </button>
     </div>

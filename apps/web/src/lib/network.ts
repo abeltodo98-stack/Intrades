@@ -5,7 +5,7 @@
 // In the real build this becomes Supabase tables with the same shape; the rules live in @intrades/shared.
 import { useSyncExternalStore } from "react";
 import { networkAccess, outreachLeft, neighbours, type Graph, type MemberRole, type SiteStint, type Endorsement } from "@intrades/shared";
-import type { DemoState } from "./store";
+import { activeRole, type DemoState } from "./store";
 
 export const ME = "me";
 
@@ -99,6 +99,8 @@ export const MEMBERS: Member[] = [
   m({ id: "oliver", name: "Oliver Grant", role: "tradesperson", headline: "Carpenter", postcode: "W5 2AA", area: "Ealing", years: 9, trades: ["Carpenter", "First fix carpenter", "Second fix carpenter"] }),
   m({ id: "hannah", name: "Hannah Price", role: "main-contractor", headline: "Project manager", companyId: "lendlease", postcode: "ST16 2AA", area: "Stafford", years: 12, trades: ["Project manager"], history: [{ ...BEACON, trade: "Project manager", from: "2025-06-02", to: "2026-06-30" }] }),
   m({ id: "dan", name: "Dan Whitfield", role: "contractor", headline: "Director", companyId: "galliford", postcode: "M1 1AE", area: "Manchester", years: 22, trades: ["Project manager", "Site manager"] }),
+  m({ id: "nadia", name: "Nadia Rahman", role: "tradesperson", headline: "QC inspector", postcode: "E15 2AA", area: "Stratford", years: 11, trades: ["QC inspector", "Quality manager", "Fire safety inspector"], availableNow: true }),
+  m({ id: "gareth", name: "Gareth Lloyd", role: "tradesperson", headline: "Health and safety advisor", postcode: "SE1 7AA", area: "Waterloo", premium: true, years: 16, trades: ["Health and safety advisor", "Health and safety manager", "Temporary works coordinator"] }),
 ];
 
 /** Who's connected with whom among the demo members (not including you). */
@@ -234,7 +236,7 @@ export function outreachUsed(n: NetworkState): number {
   return new Set(n.outreach.filter((o) => o.at.startsWith(thisMonth())).map((o) => o.to)).size;
 }
 export function accessFor(s: DemoState) {
-  return networkAccess(s.profile?.role ?? "tradesperson", s.plan.tier === "premium");
+  return networkAccess(activeRole(s), s.plan.tier === "premium");
 }
 /** Whether you can start outreach with this person now. Talking to your connections never counts. */
 export function canReach(s: DemoState, n: NetworkState, id: string): { ok: boolean; remaining: number | null; counts: boolean } {

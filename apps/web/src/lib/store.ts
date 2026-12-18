@@ -3,7 +3,7 @@
 // Demo-only storage: the account and profile live in this browser's localStorage.
 // In the real build this module is replaced by Supabase Auth + Postgres with the same shape.
 import { useSyncExternalStore } from "react";
-import { summariseShifts, type Shift } from "@intrades/shared";
+import { summariseShifts, type Hat, type Shift } from "@intrades/shared";
 
 /** How sure a firm can be about a card, ticket or check. */
 export type CheckStatus = "not-provided" | "self-declared" | "pending" | "verified";
@@ -117,6 +117,19 @@ export interface DemoState {
   inductions: Record<string, InductionRecord>;
   shifts: Shift[];
   alerts: AlertSettings;
+  /** The Ltd company this person is a director of, checked against Companies House. Unlocks the switch. */
+  company: CompanyLink | null;
+  /** Which side of the account is showing: their own operative profile, or their company. null: the side they signed up as. */
+  hat: Hat | null;
+}
+
+export interface CompanyLink {
+  name: string;
+  number: string;
+  address: string;
+  /** How directorship was proved. In the demo the Companies House reply is simulated. */
+  checkedBy: "companies-house";
+  checkedAt: string;
 }
 
 const KEY = "intrades-demo-v1";
@@ -124,6 +137,7 @@ const EMPTY: DemoState = {
   account: null, profile: null, plan: { tier: "free", trialEndsAt: null }, savedSites: [],
   applications: [], inductions: {}, shifts: [],
   alerts: { on: true, postcode: "", centre: null, radiusMiles: null, trades: [], seen: [], phone: false },
+  company: null, hat: null,
 };
 
 let cache: DemoState | null = null;
@@ -224,6 +238,33 @@ export function readImage(file: File, max = 480): Promise<string> {
 
 export function isPremium(s: DemoState): boolean {
   return s.plan.tier === "premium";
+}
+
+/**
+ * One login, two hats. Someone who signed up as a subcontractor can switch to their own operative profile,
+ * and an operative who proves they direct a Ltd company can switch to the company side. The switch is included
+ * in the Subcontractor plan: there is no extra charge for it.
+ */
+export function canSwitchHats(s: DemoState): boolean {
+  const role = s.profile?.role;
+  return role === "contractor" || (role === "tradesperson" && !!s.company);
+}
+
+/** The role the app is acting as right now, after the hat switch. */
+export function activeRole(s: DemoState): Profile["role"] {
+  const role = s.profile?.role ?? "tradesperson";
+  if (!canSwitchHats(s)) return role;
+  if (role === "tradesperson" && s.hat === "subcontractor") return "contractor";
+  if (role === "contractor" && s.hat === "operative") return "tradesperson";
+  return role;
+}
+
+export function currentHat(s: DemoState): Hat {
+  return activeRole(s) === "contractor" ? "subcontractor" : "operative";
+}
+
+export function switchHat(hat: Hat) {
+  update((st) => ({ ...st, hat }));
 }
 
 export function profileStrength(p: Profile | null): { percent: number; missing: string[] } {
