@@ -67,7 +67,7 @@ export function SiteDetail({ site, distance, sharing = 0, onClose }: { site: Sit
 
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div><dt className="text-slate-500">Client</dt><dd className="font-medium">{site.client}</dd></div>
-          <div><dt className="text-slate-500">Main contractor</dt><dd className="font-medium">{firm ? <Link href={`/companies/${firm.id}`} className="underline decoration-amber-400 underline-offset-2">{site.contractor}</Link> : site.contractor || "Not published"}</dd></div>
+          <div><dt className="text-slate-500">Principal contractor</dt><dd className="font-medium">{firm ? <Link href={`/companies/${firm.id}`} className="underline decoration-amber-400 underline-offset-2">{site.contractor}</Link> : site.contractor || "Not published"}</dd></div>
           <div><dt className="text-slate-500">Region</dt><dd className="font-medium">{site.region}</dd></div>
           {site.valueGbp ? <div><dt className="text-slate-500">Contract value</dt><dd className="font-medium">£{Math.round(site.valueGbp).toLocaleString("en-GB")}</dd></div> : null}
         </dl>

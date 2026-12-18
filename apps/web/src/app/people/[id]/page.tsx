@@ -84,7 +84,7 @@ function Person() {
               {mutual.map((x) => <option key={x} value={x}>{member(x)?.name}</option>)}
             </select>
             <label className="label" htmlFor="intro-note">Why you’d like to meet {first}</label>
-            <textarea id="intro-note" className="input" rows={2} required maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={`I’m looking for work as a ${p.mainTrade || "tradesperson"} near ${m.area}…`} />
+            <textarea id="intro-note" className="input" rows={2} required maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={`I’m looking for work as a ${p.mainTrade || "operative"} near ${m.area}…`} />
             <button className="btn-primary">Ask for an introduction</button>
           </form>
         )}

@@ -18,7 +18,7 @@ export function ProBadge() {
   return <span className="rounded-full bg-gradient-to-b from-amber-300 to-amber-400 px-1.5 py-px text-[10px] font-bold tracking-wide text-slate-900">PRO</span>;
 }
 
-const ROLE = { tradesperson: "", contractor: "Subcontractor", "main-contractor": "Main contractor" } as const;
+const ROLE = { tradesperson: "", contractor: "Subcontractor", "main-contractor": "Principal contractor" } as const;
 
 export function PersonLine({ p, sub }: { p: Member; sub?: React.ReactNode }) {
   return (

@@ -1,4 +1,4 @@
-// Rules for subcontractor and main contractor tools: ticket and document expiry, trade cover on a site,
+// Rules for subcontractor and principal contractor tools: ticket and document expiry, trade cover on a site,
 // fire roll call counts and social value figures. Pure functions, shared by web and the future app.
 import { distanceMiles } from "./sites.ts";
 

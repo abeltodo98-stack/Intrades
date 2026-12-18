@@ -1,6 +1,6 @@
 "use client";
 
-// Demo-only storage for subcontractor and main contractor tools: crew, job offers, compliance packs,
+// Demo-only storage for subcontractor and principal contractor tools: crew, job offers, compliance packs,
 // managed sites, check-ins, fire roll calls. Kept apart from the worker profile (store.ts) and seeded with
 // made-up demo people so the screens have something to show. In the real build this is Postgres tables.
 import { useSyncExternalStore } from "react";
@@ -243,7 +243,7 @@ function seed(): FirmState {
     replies: [{ workerId: "cw1", status: "accepted", at: new Date(Date.now() - 11 * 86_400_000).toISOString() }, { workerId: "cw2", status: "declined", at: new Date(Date.now() - 11 * 86_400_000).toISOString() }],
   }];
 
-  // Main contractor's sites (made up for the demo)
+  // Principal contractor's sites (made up for the demo)
   const sites: ManagedSite[] = [
     {
       id: "st0", name: "Canal Wharf homes, Block C", postcode: "E14 9GE", lat: 51.5005, lng: -0.0185, client: "Tower Hamlets Homes (demo)",
