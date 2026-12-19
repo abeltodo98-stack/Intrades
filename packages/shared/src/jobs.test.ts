@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  firmSlug, jobOpen, isUrgent, startLabel, missingTickets, travelMinutes, describeSearch, matchesSearch, searchResults,
-  shortNoticeAudience, shortNoticeAccess, gatePassBlockers, passCode, passValidity, payReputation, canRateFirm, reliability,
-  type JobPost, type SavedSearch, type PayRating,
+  firmSlug, jobOpen, isUrgent, startLabel, missingTickets, describeSearch, matchesSearch, searchResults,
+  shortNoticeAudience, shortNoticeAccess, gatePassBlockers, passCode, passValidity, reliability,
+  type JobPost, type SavedSearch,
 } from "./jobs.ts";
 
 const now = new Date("2026-12-14T12:00:00");
@@ -13,7 +13,7 @@ const job = (o: Partial<JobPost> = {}): JobPost => ({
   tickets: ["CSCS", "ECS card"], parking: "street", parkingNote: "", station: null, shortNotice: false, postedAt: "2026-12-14T11:00:00", note: "", ...o,
 });
 const search = (o: Partial<SavedSearch> = {}): SavedSearch => ({
-  id: "s1", trade: "Electrician", centre: { lat: 51.5, lng: -0.2, label: "W12" }, radiusMiles: 15, maxMinutes: null, mode: "car",
+  id: "s1", trade: "Electrician", centre: { lat: 51.5, lng: -0.2, label: "W12" }, radiusMiles: 15,
   minDayRate: 200, shortNoticeOnly: false, alerts: true, createdAt: "", seen: [], ...o,
 });
 
@@ -41,21 +41,13 @@ test("missingTickets matches loosely", () => {
   assert.deepEqual(missingTickets([], []), []);
 });
 
-test("travelMinutes: car is quicker than public transport, and longer trips take longer", () => {
-  const a = { lat: 51.5, lng: -0.12 }, near = { lat: 51.52, lng: -0.1 }, far = { lat: 51.75, lng: -0.34 };
-  assert.ok(travelMinutes(a, near, "car") < travelMinutes(a, far, "car"));
-  assert.ok(travelMinutes(a, far, "car") < travelMinutes(a, far, "transit"));
-  assert.ok(travelMinutes(a, near, "transit", { walkMinutes: 3 }) < travelMinutes(a, near, "transit", null));
-});
-
 test("describeSearch and matchesSearch", () => {
   assert.equal(describeSearch(search()), "Electrician, 15 miles of W12, £200+ a day");
-  assert.equal(describeSearch(search({ maxMinutes: 30, trade: "" })), "Any trade, 30 min by car from W12, £200+ a day");
+  assert.equal(describeSearch(search({ radiusMiles: null, trade: "" })), "Any trade, near W12, £200+ a day");
   assert.equal(matchesSearch(job(), search(), now), true);
   assert.equal(matchesSearch(job({ dayRate: 180 }), search(), now), false);
   assert.equal(matchesSearch(job({ trade: "Plumber" }), search(), now), false);
   assert.equal(matchesSearch(job({ lat: 53.48, lng: -2.24 }), search(), now), false);
-  assert.equal(matchesSearch(job({ lat: 53.48, lng: -2.24 }), search({ maxMinutes: 45 }), now), false);
   assert.equal(matchesSearch(job(), search({ shortNoticeOnly: true }), now), false);
 });
 
@@ -91,22 +83,6 @@ test("gate pass needs a valid CSCS card, right to work, the induction and the ti
   assert.deepEqual(passValidity({ startDate: "2026-12-15", weeks: 2 }), { from: "2026-12-15", to: "2026-12-28" });
 });
 
-test("payReputation gives a badge only with three or more verified recent ratings", () => {
-  const r = (paid: PayRating["paid"], o: Partial<PayRating> = {}): PayRating => ({ id: Math.random().toString(), firmId: "f", paid, again: paid === "on-time", at: "2026-10-01T00:00:00", verified: true, ...o });
-  assert.equal(payReputation([], now).badge, "too-few");
-  assert.equal(payReputation([r("on-time"), r("on-time")], now).badge, "too-few");
-  const good = payReputation([r("on-time"), r("on-time"), r("on-time"), r("on-time"), r("late")], now);
-  assert.equal(good.onTimePercent, 80);
-  assert.equal(good.badge, "mostly-on-time");
-  assert.equal(good.score, 4.6);
-  assert.equal(payReputation([r("on-time"), r("on-time"), r("on-time"), r("late", { verified: false })], now).badge, "pays-on-time");
-  assert.equal(payReputation([r("on-time"), r("on-time"), r("on-time"), r("on-time", { at: "2024-01-01T00:00:00" })], now).count, 3);
-  assert.equal(payReputation([r("late"), r("very-late"), r("not-paid")], now).badge, "often-late");
-});
-
-test("canRateFirm needs confirmed work and one rating a month", () => {
-  assert.equal(canRateFirm("f", [], [], now).ok, false);
-  assert.equal(canRateFirm("f", ["f"], [], now).ok, true);
-  assert.equal(canRateFirm("f", ["f"], [{ firmId: "f", at: "2026-12-01T00:00:00" }], now).ok, false);
+test("reliability is the turn-up record firms see", () => {
   assert.deepEqual(reliability(12, 11), { percent: 92, label: "Turned up 11 of 12 booked shifts" });
 });

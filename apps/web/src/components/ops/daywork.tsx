@@ -1,16 +1,15 @@
 "use client";
-// Daywork sheets signed on site with photos, variations, and subcontractor payments: applications, valuations,
-// retention, CIS and the Construction Act notice dates.
+// Daywork sheets signed on site with photos, and variations.
 import { useState } from "react";
 import {
-  CIS_LABEL, CIS_RATE, canSignDaywork, dayworkTotals, nextPaymentStep, paymentDates, valuation, variationValue,
-  type CisStatus, type DayworkLabour, type DayworkSheet, type Variation, type VariationStatus,
+  canSignDaywork, dayworkTotals, variationValue,
+  type DayworkLabour, type DayworkSheet, type Variation, type VariationStatus,
 } from "@intrades/shared";
 import { PhotoInput } from "@/components/PhotoInput";
 import { Stat } from "@/components/FirmUI";
 import { Empty, Pill, day as dayLabel, today as todayIso } from "@/components/hub/common";
-import { csvRow, downloadText, newId } from "@/lib/firm";
-import { updateOps, useOps, SITE_COMPANIES, type PaymentApp } from "@/lib/siteops";
+import { newId } from "@/lib/firm";
+import { updateOps, useOps, SITE_COMPANIES } from "@/lib/siteops";
 import { useTeam } from "@/lib/team";
 import type { OpsViewer } from "@/lib/opsViewer";
 import { Section, gbp } from "./common";
@@ -91,7 +90,7 @@ function DayworkCard({ d, v, vo }: { d: DayworkSheet; v: OpsViewer; vo?: Variati
               <button className="btn-ghost py-1" disabled={!reason.trim()} onClick={() => set({ status: "rejected", rejectReason: reason.trim() })}>Reject</button>
             </div>
           )}
-          {v.lens === "commercial" && d.status === "signed" && <button className="btn-ghost py-1" onClick={() => set({ status: "valued" })}>Add to this month&apos;s valuation</button>}
+          {v.lens === "commercial" && d.status === "signed" && <button className="btn-ghost py-1" onClick={() => set({ status: "valued" })}>Mark as valued</button>}
         </div>
       )}
     </li>
@@ -179,148 +178,5 @@ function VariationCard({ x, v, sheets }: { x: Variation; v: OpsViewer; sheets: D
       {v.lens === "subcontractor" && x.status === "instructed" && <div className="mt-2 flex gap-2"><input className="input w-36 py-1" type="number" placeholder="Your quote £" value={amount} onChange={(e) => setAmount(e.target.value)} /><button className="btn-brand py-1" disabled={!amount} onClick={() => set({ status: "quoted", quote: Number(amount) })}>Send quote</button></div>}
       {(v.lens === "commercial" || v.lens === "manager") && x.status === "quoted" && <div className="mt-2 flex flex-wrap gap-2"><input className="input w-36 py-1" type="number" placeholder={`Agree £ (quote ${x.quote})`} value={amount} onChange={(e) => setAmount(e.target.value)} /><button className="btn-brand py-1" onClick={() => set({ status: "agreed", agreed: Number(amount || x.quote) })}>Agree</button><button className="btn-ghost py-1" onClick={() => set({ status: "rejected" })}>Reject</button></div>}
     </li>
-  );
-}
-
-// ---------- Payments ----------
-
-const APP_TONE: Record<PaymentApp["status"], string> = { draft: "muted", submitted: "warn", valued: "info", "pay-less": "bad", paid: "good" };
-const APP_LABEL: Record<PaymentApp["status"], string> = { draft: "Draft", submitted: "Applied, to value", valued: "Valued, payment notice sent", "pay-less": "Pay-less notice issued", paid: "Paid" };
-
-export function PaymentsTab({ v, siteId }: { v: OpsViewer; siteId: string }) {
-  const o = useOps();
-  const [applying, setApplying] = useState(false);
-  const sub = v.lens === "subcontractor";
-  const apps = o.apps.filter((a) => a.siteId === siteId && (!sub || a.company === v.company)).sort((a, b) => b.appliedOn.localeCompare(a.appliedOn));
-  const today = todayIso();
-  const open = apps.filter((a) => a.status !== "paid");
-  const steps = open.map((a) => ({ a, s: nextPaymentStep(a, today) })).filter((x) => x.s);
-  const soon = steps.filter((x) => x.s && x.s.by <= addDaysLocal(today, 3));
-  const latest = (company: string) => o.apps.filter((a) => a.siteId === siteId && a.company === company).sort((a, b) => b.period - a.period)[0];
-  const retention = [...new Set(apps.map((a) => a.company))].reduce((sum, c) => { const l = latest(c); return sum + (l ? valuation({ ...l, cis: o.cis[c] ?? "net" }).retentionHeld : 0); }, 0);
-  const cisThis = apps.filter((a) => a.status !== "submitted" && a.appliedOn.slice(0, 7) === today.slice(0, 7)).reduce((sum, a) => sum + valuation({ ...a, cis: o.cis[a.company] ?? "net" }).cisDeduction, 0);
-  const csv = () => downloadText(`payments-${today}.csv`, [csvRow(["Company", "Period", "Applied on", "Applied (cumulative)", "Valued (cumulative)", "Retention held", "This period", "CIS status", "CIS deducted", "Payable", "Status", "Final date for payment"]),
-    ...apps.map((a) => { const x = valuation({ ...a, cis: o.cis[a.company] ?? "net" }); return csvRow([a.company, a.period, a.appliedOn, a.appliedGross, a.grossToDate, x.retentionHeld, x.thisPeriod, o.cis[a.company] ?? "net", x.cisDeduction, x.payable, a.status, paymentDates(a.appliedOn).finalDate]); })].join("\n"));
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label={sub ? "Applications open" : "Applications to deal with"} value={open.length} />
-        <Stat label="Deadlines in the next 3 days" value={soon.length} tone={soon.some((x) => x.s?.overdue) ? "bad" : soon.length ? "warn" : "good"} />
-        <Stat label="Retention held" value={gbp(retention)} />
-        <Stat label="CIS deducted this month" value={gbp(cisThis)} />
-      </div>
-      {soon.length > 0 && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><b>Construction Act deadlines</b><ul className="mt-1 space-y-0.5">{soon.map(({ a, s }) => <li key={a.id}>{s!.overdue ? "⚠️ Missed: " : ""}<b>{s!.text}</b> for {a.company.replace(" (demo)", "")} period {a.period}, by {dayLabel(s!.by)}</li>)}</ul><p className="mt-1 text-xs">Miss the payment notice and the subcontractor&apos;s application becomes the amount due. Miss the pay-less notice and you can&apos;t hold anything back.</p></div>}
-      <div className="flex flex-wrap gap-2">{sub && <button className="btn-brand" onClick={() => setApplying(!applying)}>{applying ? "Close" : "+ New application for payment"}</button>}<button className="btn-ghost" onClick={csv}>Export CSV</button></div>
-      {applying && <ApplyForm v={v} siteId={siteId} prev={latest(v.company)} onDone={() => setApplying(false)} />}
-      {!sub && <CisPanel siteId={siteId} />}
-      {sub && <p className="text-sm text-slate-600">Your CIS status: <b>{CIS_LABEL[o.cis[v.company] ?? "net"]}</b>, verified with HMRC by the principal contractor.</p>}
-      <ul className="space-y-2">{apps.map((a) => <AppCard key={a.id} a={a} v={v} cis={o.cis[a.company] ?? "net"} />)}{!apps.length && <Empty>No applications yet.</Empty>}</ul>
-    </div>
-  );
-}
-
-const addDaysLocal = (d: string, n: number) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
-
-function AppCard({ a, v, cis }: { a: PaymentApp; v: OpsViewer; cis: CisStatus }) {
-  const [open, setOpen] = useState(a.status === "submitted" && v.lens === "commercial");
-  const [gross, setGross] = useState(a.grossToDate || a.appliedGross);
-  const [mats, setMats] = useState(a.materialsToDate || a.appliedMaterials || Math.round(a.appliedGross * 0.3));
-  const [reason, setReason] = useState("");
-  const x = valuation({ ...a, cis });
-  const d = paymentDates(a.appliedOn);
-  const step = nextPaymentStep(a, todayIso());
-  const set = (patch: Partial<PaymentApp>) => updateOps((s) => ({ ...s, apps: s.apps.map((y) => (y.id === a.id ? { ...y, ...patch } : y)) }));
-  const valued = a.status !== "submitted" && a.status !== "draft";
-  const preview = valuation({ ...a, grossToDate: gross, materialsToDate: mats, cis });
-  return (
-    <li className="card p-4 text-sm">
-      <button className="flex w-full flex-wrap items-center gap-2 text-left" onClick={() => setOpen(!open)}>
-        <b>{a.company.replace(" (demo)", "")}</b><span className="text-slate-500">Application {a.period} · {dayLabel(a.appliedOn)}</span>
-        <Pill tone={APP_TONE[a.status]}>{APP_LABEL[a.status]}</Pill>
-        {step && <Pill tone={step.overdue ? "bad" : "muted"}>{step.text}: {dayLabel(step.by)}</Pill>}
-        <span className="ml-auto text-right"><span className="block text-xs text-slate-500">{valued ? "Payable" : "Applied for"}</span><b className="tabular-nums">{valued ? gbp(x.payable) : gbp(a.appliedGross - a.prevGrossToDate)}</b></span>
-      </button>
-      {open && (
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          <table className="w-full text-xs"><tbody>
-            <Row k="Applied for (cumulative)" val={gbp(a.appliedGross)} />
-            <Row k="Valued (cumulative)" val={valued ? gbp(a.grossToDate) : "Not valued yet"} />
-            {valued && <><Row k={`Less retention ${a.retentionPct}%`} val={`−${gbp(x.retentionHeld)}`} /><Row k="Less previously certified" val={`−${gbp(x.prevNet)}`} /><Row k="This period" val={gbp(x.thisPeriod)} bold />
-              <Row k="Of which their materials (no CIS)" val={gbp(x.materials)} /><Row k={`CIS ${Math.round(CIS_RATE[cis] * 100)}% on ${gbp(x.cisBase)} labour`} val={`−${gbp(x.cisDeduction)}`} /><Row k="Payable" val={gbp(x.payable)} bold /></>}
-          </tbody></table>
-          <div className="space-y-1 text-xs">
-            <p><b>Key dates</b></p>
-            <p>Due date: {dayLabel(d.due)}</p>
-            <p>Payment notice by: {dayLabel(d.paymentNoticeBy)} {a.noticeSent && "✓"}</p>
-            <p>Pay-less notice by: {dayLabel(d.payLessBy)}</p>
-            <p>Final date for payment: {dayLabel(d.finalDate)}</p>
-            {a.payLessReason && <p className="rounded-lg bg-red-50 p-2 text-red-800">Pay-less notice: {a.payLessReason}</p>}
-            {a.paidOn && <p className="text-green-700">✓ Paid {dayLabel(a.paidOn)}</p>}
-          </div>
-          {v.lens === "commercial" && a.status === "submitted" && (
-            <div className="space-y-2 rounded-xl bg-slate-50 p-3 sm:col-span-2">
-              <b>Value this application</b>
-              <div className="grid gap-2 sm:grid-cols-3">
-                <label className="text-xs">Work done to date £<input className="input py-1" type="number" value={gross} onChange={(e) => setGross(Number(e.target.value))} /></label>
-                <label className="text-xs">Of which their materials £<input className="input py-1" type="number" value={mats} onChange={(e) => setMats(Number(e.target.value))} /></label>
-                <p className="self-end text-sm">Payable <b>{gbp(preview.payable)}</b><span className="block text-xs text-slate-500">after {gbp(preview.cisDeduction)} CIS</span></p>
-              </div>
-              <button className="btn-brand py-1" onClick={() => set({ grossToDate: gross, materialsToDate: mats, status: "valued", noticeSent: true })}>Send payment notice</button>
-            </div>
-          )}
-          {v.lens === "commercial" && a.status === "valued" && (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 sm:col-span-2">
-              <button className="btn-brand py-1" onClick={() => set({ status: "paid", paidOn: todayIso() })}>Mark paid</button>
-              <input className="input w-auto flex-1 py-1" placeholder="Why money is held back, and how much" value={reason} onChange={(e) => setReason(e.target.value)} />
-              <button className="btn-ghost py-1" disabled={!reason.trim() || todayIso() > d.payLessBy} onClick={() => set({ status: "pay-less", payLessReason: reason.trim() })}>Issue pay-less notice</button>
-              {todayIso() > d.payLessBy && <span className="text-xs text-red-700">Too late for a pay-less notice</span>}
-            </div>
-          )}
-          {v.lens === "commercial" && a.status === "pay-less" && <button className="btn-brand w-max py-1" onClick={() => set({ status: "paid", paidOn: todayIso() })}>Mark paid</button>}
-        </div>
-      )}
-    </li>
-  );
-}
-
-const Row = ({ k, val, bold }: { k: string; val: string; bold?: boolean }) => <tr className={`border-t border-slate-100 ${bold ? "font-semibold" : ""}`}><td className="py-1">{k}</td><td className="text-right tabular-nums">{val}</td></tr>;
-
-function ApplyForm({ v, siteId, prev, onDone }: { v: OpsViewer; siteId: string; prev?: PaymentApp; onDone: () => void }) {
-  const [gross, setGross] = useState(Math.round(((prev?.appliedGross ?? 0) * 1.12) / 100) * 100);
-  const [mats, setMats] = useState(Math.round(gross * 0.3));
-  return (
-    <form className="grid gap-2 rounded-xl border-2 border-amber-300 bg-amber-50/40 p-3 sm:grid-cols-3" onSubmit={(e) => {
-      e.preventDefault();
-      const app: PaymentApp = { id: newId(), siteId, company: v.company, period: (prev?.period ?? 0) + 1, appliedOn: todayIso(), appliedGross: gross, grossToDate: 0, materialsToDate: 0, prevGrossToDate: prev?.grossToDate ?? 0, prevMaterialsToDate: prev?.materialsToDate ?? 0, retentionPct: prev?.retentionPct ?? 5, status: "submitted", noticeSent: false, appliedMaterials: mats };
-      updateOps((s) => ({ ...s, apps: [app, ...s.apps] }));
-      onDone();
-    }}>
-      <label className="text-xs">Total value of work to date £<input className="input" type="number" min={prev?.grossToDate ?? 0} value={gross} onChange={(e) => setGross(Number(e.target.value))} /></label>
-      <label className="text-xs">Of which materials you bought £<input className="input" type="number" min={0} value={mats} onChange={(e) => setMats(Number(e.target.value))} /></label>
-      <p className="self-end text-sm">This period about <b>{gbp(gross - (prev?.grossToDate ?? 0))}</b> before retention</p>
-      <p className="text-xs text-slate-500 sm:col-span-3">Application {(prev?.period ?? 0) + 1}. Signed daywork and agreed variations are added by the QS. You&apos;ll see the payment notice and the date you&apos;ll be paid here.</p>
-      <div className="flex gap-2"><button className="btn-brand">Submit application</button><button type="button" className="btn-ghost" onClick={onDone}>Cancel</button></div>
-    </form>
-  );
-}
-
-function CisPanel({ siteId }: { siteId: string }) {
-  const o = useOps();
-  const [checking, setChecking] = useState<string | null>(null);
-  const cos = (SITE_COMPANIES[siteId] ?? []).map((c) => c.company);
-  return (
-    <Section title="CIS status by subcontractor">
-      <ul className="divide-y divide-slate-100 text-sm">{cos.map((c) => {
-        const st = o.cis[c] ?? "net";
-        return (
-          <li key={c} className="flex flex-wrap items-center gap-2 py-1.5">
-            <span className="flex-1">{c.replace(" (demo)", "")}</span>
-            <Pill tone={st === "gross" ? "good" : st === "net" ? "info" : "bad"}>{CIS_LABEL[st]}</Pill>
-            <button className="btn-ghost py-0.5 text-xs" disabled={checking === c} onClick={() => { setChecking(c); setTimeout(() => { updateOps((s) => ({ ...s, cis: { ...s.cis, [c]: st === "unverified" ? "net" : st } })); setChecking(null); }, 900); }}>{checking === c ? "Checking…" : "Verify with HMRC"}</button>
-          </li>
-        );
-      })}</ul>
-      <p className="mt-2 text-xs text-slate-500">CIS is taken from the labour part of each payment: 0% with gross payment status, 20% if registered, 30% if HMRC can&apos;t verify them. The demo simulates the HMRC check; the real one runs through HMRC&apos;s CIS service.</p>
-    </Section>
   );
 }

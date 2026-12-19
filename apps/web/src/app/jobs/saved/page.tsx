@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { TRADE_GROUPS, describeSearch, type TravelMode } from "@intrades/shared";
+import { TRADE_GROUPS, describeSearch } from "@intrades/shared";
 import { NavBar } from "@/components/NavBar";
 import { RequireAccount } from "@/components/RequireAccount";
 import { JobsTabs, JobCard } from "@/components/JobsUI";
@@ -44,7 +44,7 @@ function Saved() {
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {r.matches.slice(0, 40).map((j) => (
                   <div key={j.id} className="relative">
-                    <JobCard job={j} from={x.centre} href={`/jobs/${j.id}`} />
+                    <JobCard job={j} href={`/jobs/${j.id}`} />
                     {r.fresh.some((f) => f.id === j.id) && <span className="absolute right-3 top-[-8px] rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-slate-900 shadow">NEW</span>}
                   </div>
                 ))}
@@ -64,7 +64,6 @@ function NewSearch() {
   const { jobs } = useJobs();
   const [trade, setTrade] = useState(s.profile?.mainTrade ?? "");
   const [postcode, setPostcode] = useState(s.profile?.postcode ?? "");
-  const [by, setBy] = useState<"miles" | TravelMode>("miles");
   const [amount, setAmount] = useState(15);
   const [rate, setRate] = useState(200);
   const [urgent, setUrgent] = useState(false);
@@ -74,7 +73,7 @@ function NewSearch() {
     setMsg("");
     try {
       const pl = await lookupPostcode(postcode);
-      saveSearch({ trade, centre: pl, radiusMiles: by === "miles" ? amount : null, maxMinutes: by === "miles" ? null : amount, mode: by === "transit" ? "transit" : "car", minDayRate: rate, shortNoticeOnly: urgent, alerts: true }, jobs ?? []);
+      saveSearch({ trade, centre: pl, radiusMiles: amount, minDayRate: rate, shortNoticeOnly: urgent, alerts: true }, jobs ?? []);
       setMsg("Saved. We’ll alert you when a new match is posted.");
     } catch (err) { setMsg((err as Error).message); }
   }
@@ -86,10 +85,8 @@ function NewSearch() {
           <option value="">Any trade</option>
           {TRADE_GROUPS.map((g) => <optgroup key={g.group} label={g.group}>{g.trades.map((t) => <option key={t}>{t}</option>)}</optgroup>)}
         </select>
-        <select className="input w-auto" aria-label="Distance or travel time" value={`${by}:${amount}`} onChange={(e) => { const [b, n] = e.target.value.split(":"); setBy(b as typeof by); setAmount(Number(n)); }}>
-          {[5, 10, 15, 25, 50].map((n) => <option key={n} value={`miles:${n}`}>Within {n} miles</option>)}
-          {[20, 30, 45, 60].map((n) => <option key={`c${n}`} value={`car:${n}`}>🚗 {n} min drive</option>)}
-          {[30, 45, 60].map((n) => <option key={`t${n}`} value={`transit:${n}`}>🚆 {n} min on public transport</option>)}
+        <select className="input w-auto" aria-label="Distance" value={amount} onChange={(e) => setAmount(Number(e.target.value))}>
+          {[5, 10, 15, 25, 50].map((n) => <option key={n} value={n}>Within {n} miles</option>)}
         </select>
         <span>of</span>
         <input className="input max-w-28 uppercase" placeholder="Postcode" aria-label="Postcode" value={postcode} onChange={(e) => setPostcode(e.target.value)} required />

@@ -340,12 +340,3 @@ export function weeklyStats(i: WeeklyInput) {
     talkReadRate: talks.length ? Math.round((talks.reduce((a, b) => a + b.acknowledged, 0) / Math.max(1, talks.reduce((a, b) => a + b.sentTo, 0))) * 100) : null,
   };
 }
-
-// ---------- Offline queue ----------
-
-export interface Queued { id: string; at: string; text: string }
-
-/** Adds a change made with no signal to the queue, oldest first, without duplicates. */
-export function enqueue(queue: Queued[], item: Queued): Queued[] {
-  return queue.some((q) => q.id === item.id) ? queue : [...queue, item].sort((a, b) => a.at.localeCompare(b.at));
-}

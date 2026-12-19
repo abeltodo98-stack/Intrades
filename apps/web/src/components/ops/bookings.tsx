@@ -1,13 +1,13 @@
 "use client";
 // Gate, crane and hoist bookings: subcontractors request slots, logistics approves them, and clashes and wind are flagged.
 import { useState } from "react";
-import { addDays, bookingClashes, bookingTags, clashesFor, freeSlots, fromMin, slotsBetween, toMin, workAtRisk, type Booking, type BookingKind } from "@intrades/shared";
+import { addDays, bookingClashes, clashesFor, freeSlots, fromMin, slotsBetween, toMin, type Booking, type BookingKind } from "@intrades/shared";
 import { Stat } from "@/components/FirmUI";
 import { Empty, Pill, day as dayLabel, today as todayIso } from "@/components/hub/common";
 import { newId } from "@/lib/firm";
 import { updateOps, useOps, SITE_COMPANIES } from "@/lib/siteops";
 import type { OpsViewer } from "@/lib/opsViewer";
-import { RiskPill, Section, hourOf, useSiteWeather } from "./common";
+import { Section } from "./common";
 
 const KIND_ICON: Record<BookingKind, string> = { delivery: "🚚", crane: "🏗️", hoist: "⬆️" };
 const STATUS_TONE: Record<Booking["status"], string> = { requested: "warn", approved: "info", arrived: "good", declined: "muted", "turned-away": "bad" };
@@ -21,7 +21,6 @@ function workDays(n: number) {
 
 export function BookingsTab({ v, siteId }: { v: OpsViewer; siteId: string }) {
   const o = useOps();
-  const w = useSiteWeather(siteId);
   const days = workDays(5);
   const [day, setDay] = useState(days[0]);
   const [booking, setBooking] = useState(v.lens === "subcontractor");
@@ -31,18 +30,15 @@ export function BookingsTab({ v, siteId }: { v: OpsViewer; siteId: string }) {
   const all = o.bookings.filter((b) => b.siteId === siteId && b.day === day);
   const clashes = bookingClashes(all);
   const clashIds = new Set(clashes.flatMap(([a, b]) => [a.id, b.id]));
-  const risky = workAtRisk(all.filter((b) => b.status !== "declined").map((b) => ({ ...b, tags: bookingTags(b) })), w.risks);
-  const riskOf = (id: string) => risky.find((r) => r.item.id === id)?.risk;
   const list = all.filter((b) => !onlyMine || b.company === v.company).sort((a, b) => a.start.localeCompare(b.start));
   const set = (id: string, status: Booking["status"]) => updateOps((s) => ({ ...s, bookings: s.bookings.map((b) => (b.id === id ? { ...b, status } : b)) }));
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-1 text-sm">{days.map((d) => <button key={d} onClick={() => setDay(d)} className={`rounded-lg px-3 py-1 ${day === d ? "bg-slate-900 text-white" : "bg-slate-100"}`}>{d === todayIso() ? "Today" : dayLabel(d)} ({o.bookings.filter((b) => b.siteId === siteId && b.day === d && b.status !== "declined").length})</button>)}</div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-3 gap-2">
         <Stat label="Booked" value={all.filter((b) => b.status !== "declined").length} />
         <Stat label="Waiting for approval" value={all.filter((b) => b.status === "requested").length} tone={all.some((b) => b.status === "requested") ? "warn" : "good"} />
         <Stat label="Clashes" value={clashes.length} tone={clashes.length ? "bad" : "good"} />
-        <Stat label="Lifts at wind risk" value={risky.length} tone={risky.some((r) => r.risk.level === "stop") ? "bad" : risky.length ? "warn" : "good"} />
       </div>
       <div className="flex flex-wrap gap-2"><button className="btn-brand" onClick={() => setBooking(!booking)}>{booking ? "Close" : "+ Book a delivery, lift or hoist"}</button>{v.lens === "subcontractor" && <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} />Only my bookings</label>}</div>
       {booking && <BookForm v={v} siteId={siteId} day={day} onDone={() => setBooking(false)} />}
@@ -51,10 +47,9 @@ export function BookingsTab({ v, siteId }: { v: OpsViewer; siteId: string }) {
           <ul className="mt-1 list-disc pl-5">{clashes.map(([a, b], i) => <li key={i}>{a.start}–{a.end} <b>{a.what}</b> ({a.company.replace(" (demo)", "")}) and {b.start}–{b.end} <b>{b.what}</b> ({b.company.replace(" (demo)", "")}) both need {resources.find((r) => r.id === a.resource || r.id === a.alsoGate)?.name}.</li>)}</ul>
         </div>
       )}
-      <Section title={`Timeline, ${dayLabel(day)}`}><Timeline resources={resources} bookings={all} clashIds={clashIds} riskIds={new Set(risky.map((r) => r.item.id))} windows={w.risks.filter((r) => r.from.slice(0, 10) === day && r.rule.id === "crane")} /></Section>
+      <Section title={`Timeline, ${dayLabel(day)}`}><Timeline resources={resources} bookings={all} clashIds={clashIds} /></Section>
       <Section title="Bookings">
         <ul className="space-y-2">{list.map((b) => {
-          const r = riskOf(b.id);
           const mine = b.company === v.company;
           return (
             <li key={b.id} className={`rounded-xl border p-3 text-sm ${clashIds.has(b.id) ? "border-red-300 bg-red-50/50" : "border-slate-200"}`}>
@@ -63,10 +58,8 @@ export function BookingsTab({ v, siteId }: { v: OpsViewer; siteId: string }) {
                 <span>{KIND_ICON[b.kind]} <b>{b.what}</b></span>
                 <Pill tone={STATUS_TONE[b.status]}>{STATUS_LABEL[b.status]}</Pill>
                 {clashIds.has(b.id) && <Pill tone="bad">Clash</Pill>}
-                {r && <RiskPill level={r.level} />}
               </div>
               <p className="mt-0.5 text-xs text-slate-500">{o.resources.find((x) => x.id === b.resource)?.name}{b.alsoGate ? ` + ${o.resources.find((x) => x.id === b.alsoGate)?.name}` : ""} · {b.company.replace(" (demo)", "")}{b.vehicle ? ` · ${b.vehicle}` : ""} · booked by {b.bookedBy}</p>
-              {r && <p className="mt-1 text-xs text-red-700">Gusts up to {r.peak} mph forecast {hourOf(r.from)}–{hourOf(r.to).replace(/:00$/, ":59")}. {r.rule.advice}</p>}
               <div className="mt-2 flex flex-wrap gap-2">
                 {approver && b.status === "requested" && <><button className="btn-brand py-1" onClick={() => set(b.id, "approved")}>Approve</button><button className="btn-ghost py-1" onClick={() => set(b.id, "declined")}>Decline</button></>}
                 {approver && b.status === "approved" && b.kind === "delivery" && day === todayIso() && <><button className="btn-ghost py-1" onClick={() => set(b.id, "arrived")}>✓ Arrived</button><button className="btn-ghost py-1" onClick={() => set(b.id, "turned-away")}>Turned away</button></>}
@@ -80,7 +73,7 @@ export function BookingsTab({ v, siteId }: { v: OpsViewer; siteId: string }) {
   );
 }
 
-function Timeline({ resources, bookings, clashIds, riskIds, windows }: { resources: ReturnType<typeof useOps>["resources"]; bookings: Booking[]; clashIds: Set<string>; riskIds: Set<string>; windows: ReturnType<typeof useSiteWeather>["risks"] }) {
+function Timeline({ resources, bookings, clashIds }: { resources: ReturnType<typeof useOps>["resources"]; bookings: Booking[]; clashIds: Set<string> }) {
   const open = "07:00", close = "17:30";
   const span = toMin(close) - toMin(open);
   const pct = (t: string) => ((toMin(t) - toMin(open)) / span) * 100;
@@ -96,15 +89,14 @@ function Timeline({ resources, bookings, clashIds, riskIds, windows }: { resourc
               <div className="w-36 shrink-0 pr-2 text-xs font-semibold">{KIND_ICON[r.kind === "gate" ? "delivery" : r.kind]} {r.name}</div>
               <div className="relative h-9 flex-1 rounded bg-slate-50">
                 {hours.map((h) => <span key={h} className="absolute top-0 h-full border-l border-slate-200" style={{ left: `${pct(h)}%` }} />)}
-                {r.kind === "crane" && windows.map((w, i) => { const s = fromMin(new Date(w.from).getHours() * 60), e = fromMin(new Date(w.to).getHours() * 60 + 60); return <span key={i} title={`${w.rule.label}: ${w.level}, gusts to ${w.peak} mph`} className={`absolute top-0 h-full ${w.level === "stop" ? "bg-red-200/70" : "bg-amber-100/80"}`} style={{ left: `${pct(s)}%`, width: `${pct(e) - pct(s)}%`, backgroundImage: "repeating-linear-gradient(45deg,transparent 0 6px,rgba(255,255,255,.6) 6px 12px)" }} />; })}
                 {mine.map((b) => (
-                  <span key={b.id} title={`${b.start}–${b.end} ${b.what} (${b.company})`} className={`absolute top-1 bottom-1 truncate rounded px-1.5 text-[11px] leading-7 ${clashIds.has(b.id) ? "bg-red-500 text-white ring-2 ring-red-700" : b.status === "requested" ? "border border-dashed border-amber-500 bg-amber-100 text-amber-900" : riskIds.has(b.id) && r.kind === "crane" ? "bg-orange-500 text-white" : "bg-slate-800 text-white"}`} style={{ left: `${pct(b.start)}%`, width: `${pct(b.end) - pct(b.start)}%` }}>{b.company.replace(" (demo)", "").split(" ")[0]}</span>
+                  <span key={b.id} title={`${b.start}–${b.end} ${b.what} (${b.company})`} className={`absolute top-1 bottom-1 truncate rounded px-1.5 text-[11px] leading-7 ${clashIds.has(b.id) ? "bg-red-500 text-white ring-2 ring-red-700" : b.status === "requested" ? "border border-dashed border-amber-500 bg-amber-100 text-amber-900" : "bg-slate-800 text-white"}`} style={{ left: `${pct(b.start)}%`, width: `${pct(b.end) - pct(b.start)}%` }}>{b.company.replace(" (demo)", "").split(" ")[0]}</span>
                 ))}
               </div>
             </div>
           );
         })}
-        <p className="mt-2 flex flex-wrap gap-3 text-[11px] text-slate-500"><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-slate-800" />Approved</span><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm border border-dashed border-amber-500 bg-amber-100" />Requested</span><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-red-500" />Clash</span><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-red-200" />Crane stopped by wind</span><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-amber-100" />Wind caution</span></p>
+        <p className="mt-2 flex flex-wrap gap-3 text-[11px] text-slate-500"><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-slate-800" />Approved</span><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm border border-dashed border-amber-500 bg-amber-100" />Requested</span><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-red-500" />Clash</span></p>
       </div>
     </div>
   );
@@ -112,7 +104,6 @@ function Timeline({ resources, bookings, clashIds, riskIds, windows }: { resourc
 
 function BookForm({ v, siteId, day, onDone }: { v: OpsViewer; siteId: string; day: string; onDone: () => void }) {
   const o = useOps();
-  const w = useSiteWeather(siteId);
   const resources = o.resources.filter((r) => r.siteId === siteId);
   const companies = (SITE_COMPANIES[siteId] ?? []).map((c) => c.company);
   const [f, setF] = useState({ kind: "delivery" as BookingKind, resource: resources.find((r) => r.kind === "gate")?.id ?? "", alsoGate: "", day, start: "09:00", length: 30, what: "", vehicle: "", company: v.lens === "subcontractor" ? v.company : companies[0] ?? "" });
@@ -120,7 +111,6 @@ function BookForm({ v, siteId, day, onDone }: { v: OpsViewer; siteId: string; da
   const end = fromMin(toMin(f.start) + f.length);
   const req = { siteId, day: f.day, start: f.start, end, kind: f.kind, resource: f.resource, alsoGate: f.alsoGate || undefined, company: f.company, bookedBy: v.name, what: f.what, vehicle: f.vehicle };
   const clash = f.resource ? clashesFor(req, o.bookings) : [];
-  const windRisk = workAtRisk([{ ...req, id: "new", tags: bookingTags(req) }], w.risks);
   const resource = resources.find((r) => r.id === f.resource);
   const free = resource ? freeSlots(o.bookings, siteId, f.day, f.resource, resource.open, resource.close, f.length).slice(0, 8) : [];
   const approver = v.lens === "logistics" || v.lens === "manager";
@@ -139,7 +129,6 @@ function BookForm({ v, siteId, day, onDone }: { v: OpsViewer; siteId: string; da
       <label className="text-xs text-slate-600">How long<select className="input" value={f.length} onChange={(e) => setF({ ...f, length: Number(e.target.value) })}>{[30, 60, 90, 120, 180].map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} h`}</option>)}</select></label>
       {v.lens === "subcontractor" ? <label className="text-xs text-slate-600">Company<input className="input" disabled value={f.company} /></label> : <label className="text-xs text-slate-600">For<select className="input" value={f.company} onChange={(e) => setF({ ...f, company: e.target.value })}>{companies.map((c) => <option key={c}>{c}</option>)}</select></label>}
       {clash.length > 0 && <div className="rounded-lg bg-red-100 p-2 text-sm text-red-900 sm:col-span-4"><b>Clashes with</b> {clash.map((c) => `${c.start}–${c.end} ${c.what} (${c.company.replace(" (demo)", "")})`).join("; ")}.{free.length > 0 && <> Free: {free.map((s) => <button type="button" key={s} className="ml-1 rounded bg-white px-1.5 py-0.5 font-semibold ring-1 ring-red-200" onClick={() => setF({ ...f, start: s })}>{s}</button>)}</>}</div>}
-      {windRisk.length > 0 && <div className="rounded-lg bg-amber-100 p-2 text-sm text-amber-900 sm:col-span-4">🌬️ Gusts up to <b>{windRisk[0].risk.peak} mph</b> forecast then ({windRisk[0].risk.level === "stop" ? "over" : "near"} the crane limit). Book earlier, or expect logistics to move it.</div>}
       <div className="flex gap-2 sm:col-span-4"><button className="btn-brand" disabled={!f.resource}>{approver ? "Book it" : "Send request to logistics"}</button><button type="button" className="btn-ghost" onClick={onDone}>Cancel</button></div>
     </form>
   );

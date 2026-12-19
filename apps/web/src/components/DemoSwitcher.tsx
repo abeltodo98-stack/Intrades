@@ -47,8 +47,8 @@ export function DemoSwitcher() {
           <p className="px-3 pb-1 text-xs text-slate-500">Demo access: switch freely, no checks or limits.</p>
           <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Live site: Canary Wharf</p>
           <p className="px-3 pb-1 text-xs text-slate-500">Puts you on Dockside Quarter, Block C: job accepted, inducted, clocked in today.</p>
-          <Btn title="Operative on site" sub="Briefing, timesheet, snags, welfare" onClick={() => onSite("tradesperson", "/site")} />
-          <Btn title="Subcontractor on site" sub="Bookings, labour forecast, daywork, payments" onClick={() => onSite("contractor", "/site")} />
+          <Btn title="Operative on site" sub="Briefing, timesheet, snags, toolbox talks" onClick={() => onSite("tradesperson", "/site")} />
+          <Btn title="Subcontractor on site" sub="Gate and crane bookings, daywork sheets" onClick={() => onSite("contractor", "/site")} />
           {t.seats.filter((x) => x.siteIds.includes("st0") && /^(site-manager|logistics-manager|quantity-surveyor|qc-inspector|hs-manager)$/.test(x.roleId)).map((x) => <Btn key={"cw" + x.id} title={`${staffRole(x.roleId)?.title}: ${x.name}`} sub={/qc|hs-/.test(x.roleId) ? "Quality and safety hub" : "Running the site"} onClick={() => onSite("main-contractor", /qc|hs-/.test(x.roleId) ? `/hub?as=${x.id}` : `/site?as=${x.id}`, x.id)} />)}
           <Btn title="Principal contractor (admin)" sub="Site dashboard, roll call, team" onClick={() => onSite("main-contractor", "/my-sites/st0")} />
           <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Accounts</p>

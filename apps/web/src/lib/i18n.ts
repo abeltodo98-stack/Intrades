@@ -20,96 +20,89 @@ export function langFromProfile(langs: { name: string; level: string }[] | undef
 }
 
 const en = {
-  tabToday: "Today", tabWeather: "Weather", tabWelfare: "Welfare", tabTalks: "Toolbox talks",
+  tabToday: "Today", tabTalks: "Toolbox talks",
   language: "Language", briefing: "Today's briefing", sentAt: "Sent at {t}", notSent: "Goes out at 6:00am", gotIt: "Got it, I've read this", readThanks: "Thanks, marked as read",
-  where: "Where work is happening", whosOn: "Who's on site", people: "people", lifts: "Deliveries and crane lifts", weather: "Weather warnings",
-  noWarnings: "No weather warnings in working hours", stop: "Stop", caution: "Take care", noPlan: "No plan for today yet", note: "Message from the site manager",
-  welfare: "Welfare and wellbeing", raise: "Raise a concern", anon: "Send without my name", concernHint: "What's wrong? Nobody sees your name unless you choose to add it.",
-  send: "Send", code: "Your code to check for replies", talk: "Need to talk to someone?", rate: "Rate the welfare on this site", saved: "Saved, thank you",
+  where: "Where work is happening", whosOn: "Who's on site", people: "people", lifts: "Deliveries and crane lifts",
+  noPlan: "No plan for today yet", note: "Message from the site manager",
+  raise: "Raise a concern", anon: "Send without my name", concernHint: "What's wrong? Nobody sees your name unless you choose to add it.",
+  send: "Send", code: "Your code to check for replies", saved: "Saved, thank you",
   talks: "Toolbox talks", sign: "I understand, sign", signed: "Signed", translated: "Translated. Ask your supervisor if anything is unclear.",
   kind_safety: "Safety", kind_bullying: "Bullying or harassment", kind_welfare: "Welfare facilities", kind_pay: "Pay", kind_wellbeing: "Someone's wellbeing", kind_other: "Something else",
-  lighthouse: "Lighthouse construction charity, 24/7", hardhat: "Text HARDHAT to 85258", samaritans: "Samaritans, free, 24/7", emergency: "In an emergency, call 999",
-  replies: "Replies", noReplies: "No reply yet", check: "Check", atRisk: "Work at risk",
+  replies: "Replies", noReplies: "No reply yet", check: "Check",
 };
 
 export type Key = keyof typeof en;
 
 const pl: Record<Key, string> = {
-  tabToday: "Dziś", tabWeather: "Pogoda", tabWelfare: "Socjal", tabTalks: "Szkolenia BHP",
+  tabToday: "Dziś", tabTalks: "Szkolenia BHP",
   language: "Język", briefing: "Dzisiejsza odprawa", sentAt: "Wysłano o {t}", notSent: "Wysyłka o 6:00", gotIt: "Rozumiem, przeczytałem", readThanks: "Dziękujemy, oznaczono jako przeczytane",
-  where: "Gdzie trwają prace", whosOn: "Kto jest na budowie", people: "osób", lifts: "Dostawy i dźwigi", weather: "Ostrzeżenia pogodowe",
-  noWarnings: "Brak ostrzeżeń w godzinach pracy", stop: "Stop", caution: "Uwaga", noPlan: "Brak planu na dziś", note: "Wiadomość od kierownika budowy",
-  welfare: "Socjal i samopoczucie", raise: "Zgłoś problem", anon: "Wyślij bez nazwiska", concernHint: "Co się dzieje? Nikt nie zobaczy Twojego nazwiska, chyba że je dodasz.",
-  send: "Wyślij", code: "Twój kod do sprawdzania odpowiedzi", talk: "Potrzebujesz z kimś porozmawiać?", rate: "Oceń zaplecze socjalne na tej budowie", saved: "Zapisano, dziękujemy",
+  where: "Gdzie trwają prace", whosOn: "Kto jest na budowie", people: "osób", lifts: "Dostawy i dźwigi",
+  noPlan: "Brak planu na dziś", note: "Wiadomość od kierownika budowy",
+  raise: "Zgłoś problem", anon: "Wyślij bez nazwiska", concernHint: "Co się dzieje? Nikt nie zobaczy Twojego nazwiska, chyba że je dodasz.",
+  send: "Wyślij", code: "Twój kod do sprawdzania odpowiedzi", saved: "Zapisano, dziękujemy",
   talks: "Szkolenia BHP", sign: "Rozumiem, podpisuję", signed: "Podpisano", translated: "Tłumaczenie. Jeśli coś jest niejasne, zapytaj brygadzistę.",
   kind_safety: "Bezpieczeństwo", kind_bullying: "Mobbing lub nękanie", kind_welfare: "Zaplecze socjalne", kind_pay: "Wynagrodzenie", kind_wellbeing: "Samopoczucie kolegi", kind_other: "Coś innego",
-  lighthouse: "Lighthouse, fundacja budowlańców, 24/7", hardhat: "SMS o treści HARDHAT na 85258", samaritans: "Samaritans, bezpłatnie, 24/7", emergency: "W nagłym wypadku dzwoń 999",
-  replies: "Odpowiedzi", noReplies: "Brak odpowiedzi", check: "Sprawdź", atRisk: "Prace zagrożone",
+  replies: "Odpowiedzi", noReplies: "Brak odpowiedzi", check: "Sprawdź",
 };
 
 const ro: Record<Key, string> = {
-  tabToday: "Azi", tabWeather: "Vremea", tabWelfare: "Condiții", tabTalks: "Instructaje",
+  tabToday: "Azi", tabTalks: "Instructaje",
   language: "Limba", briefing: "Instructajul de azi", sentAt: "Trimis la {t}", notSent: "Se trimite la 6:00", gotIt: "Am înțeles, am citit", readThanks: "Mulțumim, marcat ca citit",
-  where: "Unde se lucrează", whosOn: "Cine e pe șantier", people: "persoane", lifts: "Livrări și ridicări cu macaraua", weather: "Avertizări meteo",
-  noWarnings: "Nicio avertizare în orele de lucru", stop: "Stop", caution: "Atenție", noPlan: "Încă nu există plan pentru azi", note: "Mesaj de la șeful de șantier",
-  welfare: "Condiții și stare de bine", raise: "Raportează o problemă", anon: "Trimite fără numele meu", concernHint: "Ce s-a întâmplat? Nimeni nu îți vede numele decât dacă îl adaugi.",
-  send: "Trimite", code: "Codul tău pentru a vedea răspunsurile", talk: "Ai nevoie să vorbești cu cineva?", rate: "Evaluează condițiile de pe acest șantier", saved: "Salvat, mulțumim",
+  where: "Unde se lucrează", whosOn: "Cine e pe șantier", people: "persoane", lifts: "Livrări și ridicări cu macaraua",
+  noPlan: "Încă nu există plan pentru azi", note: "Mesaj de la șeful de șantier",
+  raise: "Raportează o problemă", anon: "Trimite fără numele meu", concernHint: "Ce s-a întâmplat? Nimeni nu îți vede numele decât dacă îl adaugi.",
+  send: "Trimite", code: "Codul tău pentru a vedea răspunsurile", saved: "Salvat, mulțumim",
   talks: "Instructaje", sign: "Am înțeles, semnez", signed: "Semnat", translated: "Traducere. Întreabă-l pe șef dacă ceva nu e clar.",
   kind_safety: "Siguranță", kind_bullying: "Hărțuire", kind_welfare: "Condiții de igienă și odihnă", kind_pay: "Plată", kind_wellbeing: "Starea unui coleg", kind_other: "Altceva",
-  lighthouse: "Lighthouse, organizație caritabilă pentru construcții, 24/7", hardhat: "Trimite SMS HARDHAT la 85258", samaritans: "Samaritans, gratuit, 24/7", emergency: "În caz de urgență sună la 999",
-  replies: "Răspunsuri", noReplies: "Niciun răspuns încă", check: "Verifică", atRisk: "Lucrări în pericol",
+  replies: "Răspunsuri", noReplies: "Niciun răspuns încă", check: "Verifică",
 };
 
 const lt: Record<Key, string> = {
-  tabToday: "Šiandien", tabWeather: "Orai", tabWelfare: "Buitis", tabTalks: "Instruktažai",
+  tabToday: "Šiandien", tabTalks: "Instruktažai",
   language: "Kalba", briefing: "Šiandienos instruktažas", sentAt: "Išsiųsta {t}", notSent: "Siunčiama 6:00", gotIt: "Supratau, perskaičiau", readThanks: "Ačiū, pažymėta kaip perskaityta",
-  where: "Kur vyksta darbai", whosOn: "Kas yra statybvietėje", people: "žmonės", lifts: "Pristatymai ir krano darbai", weather: "Orų įspėjimai",
-  noWarnings: "Darbo valandomis įspėjimų nėra", stop: "Stop", caution: "Atsargiai", noPlan: "Šiandienos plano dar nėra", note: "Žinutė iš darbų vadovo",
-  welfare: "Buitis ir savijauta", raise: "Pranešti apie problemą", anon: "Siųsti be mano vardo", concernHint: "Kas negerai? Niekas nematys jūsų vardo, nebent jį pridėsite.",
-  send: "Siųsti", code: "Jūsų kodas atsakymams patikrinti", talk: "Reikia su kuo nors pasikalbėti?", rate: "Įvertinkite buitines sąlygas šioje statybvietėje", saved: "Išsaugota, ačiū",
+  where: "Kur vyksta darbai", whosOn: "Kas yra statybvietėje", people: "žmonės", lifts: "Pristatymai ir krano darbai",
+  noPlan: "Šiandienos plano dar nėra", note: "Žinutė iš darbų vadovo",
+  raise: "Pranešti apie problemą", anon: "Siųsti be mano vardo", concernHint: "Kas negerai? Niekas nematys jūsų vardo, nebent jį pridėsite.",
+  send: "Siųsti", code: "Jūsų kodas atsakymams patikrinti", saved: "Išsaugota, ačiū",
   talks: "Instruktažai", sign: "Supratau, pasirašau", signed: "Pasirašyta", translated: "Išversta. Jei kas neaišku, klauskite meistro.",
   kind_safety: "Sauga", kind_bullying: "Patyčios ar priekabiavimas", kind_welfare: "Buitinės patalpos", kind_pay: "Atlyginimas", kind_wellbeing: "Kolegos savijauta", kind_other: "Kita",
-  lighthouse: "Lighthouse statybininkų labdara, 24/7", hardhat: "SMS HARDHAT numeriu 85258", samaritans: "Samaritans, nemokamai, 24/7", emergency: "Skubiu atveju skambinkite 999",
-  replies: "Atsakymai", noReplies: "Atsakymo dar nėra", check: "Tikrinti", atRisk: "Darbai rizikoje",
+  replies: "Atsakymai", noReplies: "Atsakymo dar nėra", check: "Tikrinti",
 };
 
 const bg: Record<Key, string> = {
-  tabToday: "Днес", tabWeather: "Времето", tabWelfare: "Битови условия", tabTalks: "Инструктажи",
+  tabToday: "Днес", tabTalks: "Инструктажи",
   language: "Език", briefing: "Днешен инструктаж", sentAt: "Изпратено в {t}", notSent: "Изпраща се в 6:00", gotIt: "Разбрах, прочетох", readThanks: "Благодарим, отбелязано като прочетено",
-  where: "Къде се работи", whosOn: "Кой е на обекта", people: "души", lifts: "Доставки и работа с крана", weather: "Предупреждения за времето",
-  noWarnings: "Няма предупреждения в работното време", stop: "Стоп", caution: "Внимание", noPlan: "Все още няма план за днес", note: "Съобщение от ръководителя на обекта",
-  welfare: "Битови условия и благосъстояние", raise: "Сигнализирай за проблем", anon: "Изпрати без името ми", concernHint: "Какъв е проблемът? Никой не вижда името ви, освен ако не го добавите.",
-  send: "Изпрати", code: "Вашият код за проверка на отговорите", talk: "Нуждаете се да поговорите с някого?", rate: "Оценете битовите условия на обекта", saved: "Запазено, благодарим",
+  where: "Къде се работи", whosOn: "Кой е на обекта", people: "души", lifts: "Доставки и работа с крана",
+  noPlan: "Все още няма план за днес", note: "Съобщение от ръководителя на обекта",
+  raise: "Сигнализирай за проблем", anon: "Изпрати без името ми", concernHint: "Какъв е проблемът? Никой не вижда името ви, освен ако не го добавите.",
+  send: "Изпрати", code: "Вашият код за проверка на отговорите", saved: "Запазено, благодарим",
   talks: "Инструктажи", sign: "Разбрах, подписвам", signed: "Подписано", translated: "Преведено. Попитайте бригадира, ако нещо не е ясно.",
   kind_safety: "Безопасност", kind_bullying: "Тормоз", kind_welfare: "Битови помещения", kind_pay: "Заплащане", kind_wellbeing: "Състоянието на колега", kind_other: "Друго",
-  lighthouse: "Lighthouse, благотворителна организация в строителството, 24/7", hardhat: "SMS с текст HARDHAT на 85258", samaritans: "Samaritans, безплатно, 24/7", emergency: "При спешен случай звънете на 999",
-  replies: "Отговори", noReplies: "Все още няма отговор", check: "Провери", atRisk: "Застрашени дейности",
+  replies: "Отговори", noReplies: "Все още няма отговор", check: "Провери",
 };
 
 const pt: Record<Key, string> = {
-  tabToday: "Hoje", tabWeather: "Tempo", tabWelfare: "Bem-estar", tabTalks: "Formações de segurança",
+  tabToday: "Hoje", tabTalks: "Formações de segurança",
   language: "Idioma", briefing: "Briefing de hoje", sentAt: "Enviado às {t}", notSent: "É enviado às 6:00", gotIt: "Entendi, já li", readThanks: "Obrigado, marcado como lido",
-  where: "Onde se está a trabalhar", whosOn: "Quem está na obra", people: "pessoas", lifts: "Entregas e elevações com grua", weather: "Avisos meteorológicos",
-  noWarnings: "Sem avisos no horário de trabalho", stop: "Parar", caution: "Cuidado", noPlan: "Ainda não há plano para hoje", note: "Mensagem do encarregado da obra",
-  welfare: "Instalações e bem-estar", raise: "Comunicar um problema", anon: "Enviar sem o meu nome", concernHint: "O que se passa? Ninguém vê o seu nome a não ser que o adicione.",
-  send: "Enviar", code: "O seu código para ver respostas", talk: "Precisa de falar com alguém?", rate: "Avalie as instalações desta obra", saved: "Guardado, obrigado",
+  where: "Onde se está a trabalhar", whosOn: "Quem está na obra", people: "pessoas", lifts: "Entregas e elevações com grua",
+  noPlan: "Ainda não há plano para hoje", note: "Mensagem do encarregado da obra",
+  raise: "Comunicar um problema", anon: "Enviar sem o meu nome", concernHint: "O que se passa? Ninguém vê o seu nome a não ser que o adicione.",
+  send: "Enviar", code: "O seu código para ver respostas", saved: "Guardado, obrigado",
   talks: "Formações de segurança", sign: "Compreendo, assinar", signed: "Assinado", translated: "Tradução. Pergunte ao encarregado se algo não estiver claro.",
   kind_safety: "Segurança", kind_bullying: "Assédio", kind_welfare: "Instalações", kind_pay: "Pagamento", kind_wellbeing: "Bem-estar de um colega", kind_other: "Outra coisa",
-  lighthouse: "Lighthouse, instituição de apoio à construção, 24/7", hardhat: "SMS HARDHAT para 85258", samaritans: "Samaritans, grátis, 24/7", emergency: "Em caso de emergência ligue 999",
-  replies: "Respostas", noReplies: "Ainda sem resposta", check: "Ver", atRisk: "Trabalhos em risco",
+  replies: "Respostas", noReplies: "Ainda sem resposta", check: "Ver",
 };
 
 const uk: Record<Key, string> = {
-  tabToday: "Сьогодні", tabWeather: "Погода", tabWelfare: "Побут", tabTalks: "Інструктажі",
+  tabToday: "Сьогодні", tabTalks: "Інструктажі",
   language: "Мова", briefing: "Сьогоднішній інструктаж", sentAt: "Надіслано о {t}", notSent: "Надсилається о 6:00", gotIt: "Зрозумів, прочитав", readThanks: "Дякуємо, позначено як прочитане",
-  where: "Де ведуться роботи", whosOn: "Хто на об'єкті", people: "осіб", lifts: "Доставки та роботи крана", weather: "Погодні попередження",
-  noWarnings: "Немає попереджень у робочий час", stop: "Стоп", caution: "Обережно", noPlan: "Плану на сьогодні ще немає", note: "Повідомлення від керівника об'єкта",
-  welfare: "Побут і самопочуття", raise: "Повідомити про проблему", anon: "Надіслати без імені", concernHint: "Що сталося? Ніхто не побачить вашого імені, якщо ви його не додасте.",
-  send: "Надіслати", code: "Ваш код для перевірки відповідей", talk: "Хочете з кимось поговорити?", rate: "Оцініть побутові умови на цьому об'єкті", saved: "Збережено, дякуємо",
+  where: "Де ведуться роботи", whosOn: "Хто на об'єкті", people: "осіб", lifts: "Доставки та роботи крана",
+  noPlan: "Плану на сьогодні ще немає", note: "Повідомлення від керівника об'єкта",
+  raise: "Повідомити про проблему", anon: "Надіслати без імені", concernHint: "Що сталося? Ніхто не побачить вашого імені, якщо ви його не додасте.",
+  send: "Надіслати", code: "Ваш код для перевірки відповідей", saved: "Збережено, дякуємо",
   talks: "Інструктажі", sign: "Зрозумів, підписую", signed: "Підписано", translated: "Переклад. Якщо щось незрозуміло, запитайте бригадира.",
   kind_safety: "Безпека", kind_bullying: "Цькування чи домагання", kind_welfare: "Побутові приміщення", kind_pay: "Оплата", kind_wellbeing: "Самопочуття колеги", kind_other: "Інше",
-  lighthouse: "Lighthouse, благодійна організація будівельників, 24/7", hardhat: "SMS HARDHAT на 85258", samaritans: "Samaritans, безкоштовно, 24/7", emergency: "У надзвичайній ситуації телефонуйте 999",
-  replies: "Відповіді", noReplies: "Відповіді ще немає", check: "Перевірити", atRisk: "Роботи під загрозою",
+  replies: "Відповіді", noReplies: "Відповіді ще немає", check: "Перевірити",
 };
 
 const DICT: Record<LangCode, Record<Key, string>> = { en, pl, ro, lt, bg, pt, uk };

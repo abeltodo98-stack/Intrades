@@ -6,7 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { checkDueState, checkType, livePermits, locationAndChildren, locationAndParents, locationPath, qrUrl } from "@intrades/shared";
 import { NavBar } from "@/components/NavBar";
 import { RequireAccount } from "@/components/RequireAccount";
-import { DuePill, Empty, IssueCard, OfflineBanner, Pill, QrImage, Trail, useNow } from "@/components/hub/common";
+import { DuePill, Empty, IssueCard, Pill, QrImage, Trail, useNow } from "@/components/hub/common";
 import { RaiseSnagForm, RecordCheck, ReportIncidentForm } from "@/components/hub/forms";
 import { ItpChecklist, itpsFor } from "@/components/hub/qc";
 import { PermitCard } from "@/components/hub/safety";
@@ -65,7 +65,6 @@ function Location() {
         <div className="rounded-lg bg-white p-1"><QrImage text={qrUrl(origin, id)} size={72} /></div>
       </header>
       <p className="text-xs text-slate-500">Signed in as <b>{v.name}</b> ({LENS_LABEL[v.lens]}). <Link className="underline" href={`/my-sites/${loc.siteId}/qc`}>Site QC</Link> · <Link className="underline" href={`/my-sites/${loc.siteId}/hs`}>Site H&amp;S</Link></p>
-      <OfflineBanner />
 
       <div className="grid grid-cols-3 gap-2">
         <button className="btn-brand flex-col py-3 text-sm" onClick={() => setMode(mode === "snag" ? "" : "snag")}>🔧<span>Raise a snag</span></button>
