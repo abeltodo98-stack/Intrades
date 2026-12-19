@@ -51,7 +51,7 @@ function Urgent() {
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {visible.map(({ job, miles, access }) => (
           <div key={job.id} className="relative">
-            <JobCard job={job} from={f.place} miles={miles} href={`/jobs/${job.id}`} />
+            <JobCard job={job} miles={miles} href={`/jobs/${job.id}`} />
             {access.firstDibs && <span className="absolute right-3 top-[-8px] rounded-full bg-green-600 px-2 py-0.5 text-[10px] font-bold text-white shadow">You see this first · {access.minutesToPublic} min</span>}
           </div>
         ))}

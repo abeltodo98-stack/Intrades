@@ -9,11 +9,11 @@ import { useFirm } from "@/lib/firm";
 import { useTeam } from "@/lib/team";
 import { linkTeamIssues, useQuality, type Lens } from "@/lib/quality";
 import { LENS_LABEL, rememberHubAs, useHubViewer, type HubViewer } from "@/lib/hubViewer";
-import { OfflineBanner } from "./common";
 import { Overview, type HubSection } from "./overview";
 import { HandoverTab, QcTab } from "./qc";
 import { AuditsTab, ChecksTab, IncidentsTab, PermitsTab, TalksTab } from "./safety";
 import { LocationsTab, ReportTab, SnagsTab, TrailTab } from "./tabs";
+import { ConcernsTab } from "@/components/ops/concerns";
 
 type Tab = { id: string; label: string };
 
@@ -25,9 +25,9 @@ function tabsFor(section: HubSection, lens: Lens): Tab[] {
       { id: "audits", label: "Quality audits" }, ...(lens === "manager" ? [{ id: "report", label: "Weekly report" }] : []), { id: "locations", label: "Locations and QR" }, { id: "trail", label: "Audit trail" },
     ];
   }
-  if (lens === "operative") return [{ id: "home", label: "My safety" }, { id: "incidents", label: "Report an incident" }, { id: "talks", label: "Toolbox talks" }, { id: "equipment", label: "Equipment checks" }];
+  if (lens === "operative") return [{ id: "home", label: "My safety" }, { id: "incidents", label: "Report an incident" }, { id: "concerns", label: "Raise a concern" }, { id: "talks", label: "Toolbox talks" }, { id: "equipment", label: "Equipment checks" }];
   return [
-    { id: "home", label: "Overview" }, { id: "permits", label: "Permits" }, { id: "incidents", label: "Incidents" }, { id: "snags", label: "Safety issues" }, { id: "audits", label: "Audits" },
+    { id: "home", label: "Overview" }, { id: "permits", label: "Permits" }, { id: "incidents", label: "Incidents" }, { id: "concerns", label: "Concerns" }, { id: "snags", label: "Safety issues" }, { id: "audits", label: "Audits" },
     { id: "fire", label: "Fire and first aid" }, { id: "equipment", label: "Equipment" }, { id: "talks", label: "Toolbox talks" },
     ...(lens === "manager" ? [{ id: "report", label: "Weekly report" }] : []), { id: "locations", label: "Locations and QR" }, { id: "trail", label: "Audit trail" },
   ];
@@ -72,13 +72,12 @@ export function SiteSection({ siteId, section }: { siteId: string; section: HubS
         </nav>
       </div>
       <LensSwitch v={v} onPick={(l) => router.replace(`/my-sites/${siteId}/${section}${keep({ lens: l, tab: null })}`, { scroll: false })} />
-      <OfflineBanner demoSwitch />
       <nav className="sticky top-14 z-20 -mx-4 flex gap-1 overflow-x-auto bg-[#f5f6f8]/95 px-4 py-2 text-sm backdrop-blur" aria-label={`${SECTION_LABEL[section]} tabs`}>
         {tabs.map((x) => <button key={x.id} onClick={() => go(x.id)} className={`shrink-0 rounded-full px-3 py-1.5 ${tab === x.id ? "bg-slate-900 font-semibold text-white" : "bg-white ring-1 ring-slate-200 hover:ring-amber-400"}`}>{x.label}</button>)}
       </nav>
       <Body tab={tab} v={v} siteId={siteId} go={go} section={section} />
       <p className="text-sm text-slate-500">{section === "qc" ? "Permits, incidents and safety checks" : "Snags, inspection and test plans and handover"} are in <Link className="underline" href={`/my-sites/${siteId}/${other}${keep({ tab: null })}`}>{SECTION_LABEL[other]}</Link>.</p>
-      <DemoNote>people, permits, incidents and checks are made up and saved only in this browser. In the full app everything syncs between phones, works with no signal, and photos are stored securely.</DemoNote>
+      <DemoNote>people, permits, incidents and checks are made up and saved only in this browser. In the full app everything syncs between phones and photos are stored securely.</DemoNote>
     </main>
   );
 }
@@ -93,6 +92,7 @@ function Body({ tab, v, siteId, go, section }: { tab: string; v: HubViewer; site
     case "audits": return <AuditsTab key={section} v={v} siteId={siteId} kinds={section === "qc" ? ["Quality"] : ["H&S", "Environmental"]} />;
     case "equipment": return <ChecksTab key="eq" v={v} siteId={siteId} groups={["equipment"]} />;
     case "fire": return <ChecksTab key="fire" v={v} siteId={siteId} groups={["fire", "first-aid"]} />;
+    case "concerns": return <ConcernsTab v={v} siteId={siteId} staff={v.lens !== "operative"} />;
     case "talks": return <TalksTab v={v} siteId={siteId} />;
     case "report": return <ReportTab v={v} siteId={siteId} />;
     case "trail": return <TrailTab key={section} v={v} siteId={siteId} />;

@@ -215,7 +215,7 @@ export function TrailTab({ siteId }: { v: HubViewer; siteId: string }) {
   const [area, setArea] = useState("");
   const [search, setSearch] = useState("");
   const rows = useMemo(() => {
-    const fromIssues = t.issues.filter((i) => i.siteId === siteId).flatMap((i) => i.history.map((h) => ({ at: h.at, by: h.by, text: `${h.text}: ${i.title}`, photo: h.photo, area: "snag", locationId: i.locationId ?? "", offline: !!h.offline })));
+    const fromIssues = t.issues.filter((i) => i.siteId === siteId).flatMap((i) => i.history.map((h) => ({ at: h.at, by: h.by, text: `${h.text}: ${i.title}`, photo: h.photo, area: "snag", locationId: i.locationId ?? "" })));
     const ev = q.events.filter((e) => e.siteId === siteId && e.area !== "snag");
     return [...fromIssues, ...ev].sort((a, b) => b.at.localeCompare(a.at));
   }, [q.events, t.issues, siteId]);

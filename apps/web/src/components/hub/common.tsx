@@ -1,14 +1,14 @@
 "use client";
-// Shared pieces for the quality and safety hub: location picker, QR codes, scanner, offline banner, snag cards.
+// Shared pieces for the quality and safety hub: location picker, QR codes, scanner, snag cards.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { daysFrom, locationPath, parseScan, type ExpiryState, type SiteLocation } from "@intrades/shared";
 import { PhotoInput } from "@/components/PhotoInput";
 import { isoDay } from "@/lib/firm";
 import type { Issue, Severity } from "@/lib/team";
-import { assigneeName, clearPending, isOffline, moveIssue, setForceOffline, useQuality, type HubEvent } from "@/lib/quality";
+import { assigneeName, moveIssue, useQuality, type HubEvent } from "@/lib/quality";
 import type { HubViewer } from "@/lib/hubViewer";
 
 export const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -117,38 +117,6 @@ function Scanner({ onClose }: { onClose: () => void }) {
   );
 }
 
-function subscribeOnline(cb: () => void) {
-  window.addEventListener("online", cb);
-  window.addEventListener("offline", cb);
-  return () => { window.removeEventListener("online", cb); window.removeEventListener("offline", cb); };
-}
-
-export function useOffline(): boolean {
-  return useSyncExternalStore(subscribeOnline, isOffline, () => false);
-}
-
-/** Shows when there's no signal, how many changes are waiting, and syncs them when signal is back. */
-export function OfflineBanner({ demoSwitch = false }: { demoSwitch?: boolean }) {
-  const offline = useOffline();
-  const { pending, hydrated } = useQuality();
-  const [synced, setSynced] = useState(0);
-  useEffect(() => {
-    if (offline || !pending.length) return;
-    const n = pending.length;
-    const t = setTimeout(() => { clearPending(); setSynced(n); setTimeout(() => setSynced(0), 4000); }, 1200);
-    return () => clearTimeout(t);
-  }, [offline, pending.length]);
-  if (!hydrated) return null;
-  return (
-    <div className="space-y-2">
-      {offline && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-900 px-3.5 py-2 text-sm text-white"><span>📵 <b>No signal.</b> Keep working: photos and changes are saved on this phone{pending.length ? ` (${pending.length} waiting to sync)` : ""}.</span>{demoSwitch && <button className="text-xs underline" onClick={() => setForceOffline(false)}>Signal back (demo)</button>}</div>}
-      {!offline && pending.length > 0 && <div className="rounded-xl bg-sky-50 px-3.5 py-2 text-sm text-sky-900">🔄 Signal back: syncing {pending.length} change{pending.length === 1 ? "" : "s"}…</div>}
-      {!offline && synced > 0 && <div className="rounded-xl bg-green-50 px-3.5 py-2 text-sm text-green-800">✓ {synced} change{synced === 1 ? "" : "s"} made offline synced.</div>}
-      {!offline && demoSwitch && <button className="text-xs text-slate-500 underline" onClick={() => setForceOffline(true)}>📵 Try it with no signal (demo)</button>}
-    </div>
-  );
-}
-
 /** A snag or safety issue with its photos, trail and the actions the viewer may take. */
 export function IssueCard({ i, v, locations, canVerify, showFix = true }: { i: Issue; v: HubViewer; locations: SiteLocation[]; canVerify: boolean; showFix?: boolean }) {
   const [fixing, setFixing] = useState(false);
@@ -192,12 +160,12 @@ export function IssueCard({ i, v, locations, canVerify, showFix = true }: { i: I
   );
 }
 
-export function Trail({ items }: { items: Pick<HubEvent, "at" | "by" | "text" | "photo" | "offline">[] }) {
+export function Trail({ items }: { items: Pick<HubEvent, "at" | "by" | "text" | "photo">[] }) {
   return (
     <ol className="mt-2 space-y-1.5 border-l-2 border-slate-200 pl-3 text-xs">
       {items.map((h, k) => (
         <li key={k} className="flex gap-2">
-          <span className="min-w-0"><span className="text-slate-500">{day(h.at)} {time(h.at)}</span> · <b>{h.by}</b>: {h.text}{h.offline && <span className="ml-1 text-slate-400">(made offline)</span>}</span>
+          <span className="min-w-0"><span className="text-slate-500">{day(h.at)} {time(h.at)}</span> · <b>{h.by}</b>: {h.text}</span>
           {h.photo && <img src={h.photo} alt="" className="h-10 w-10 shrink-0 rounded object-cover" />}
         </li>
       ))}

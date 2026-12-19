@@ -1,6 +1,5 @@
 // Rules for running a site day to day: the daily plan and 6am briefing, gate and crane bookings and their clashes,
-// labour forecasts against what the programme needs, daywork sheets, subcontractor valuations with retention and
-// CIS, Construction Act payment dates, weather that puts work at risk, and welfare ratings.
+// daywork sheets and variations, and codes for anonymous concerns.
 // Pure functions only, shared by the web app and the future phone app.
 
 // ---------- Time helpers ----------
@@ -130,39 +129,6 @@ export function freeSlots(bookings: Booking[], siteId: string, day: string, reso
   return slotsBetween(open, close, 30).filter((s) => toMin(s) + lengthMin <= toMin(close) && !taken.some((b) => rangesOverlap(b, { start: s, end: fromMin(toMin(s) + lengthMin) })));
 }
 
-// ---------- Labour forecasting ----------
-
-export interface LabourNeed { siteId: string; day: string; trade: string; heads: number }
-export interface LabourForecast { siteId: string; day: string; trade: string; company: string; heads: number }
-
-export interface LabourGap { day: string; trade: string; needed: number; forecast: number; gap: number }
-
-/** For each day and trade the programme needs: how many subcontractors have forecast, and the shortfall (negative = short). */
-export function labourGaps(needs: LabourNeed[], forecasts: LabourForecast[]): LabourGap[] {
-  const keys = [...new Set([...needs, ...forecasts].map((x) => `${x.day}|${x.trade}`))];
-  return keys.map((k) => {
-    const [day, trade] = k.split("|");
-    const needed = needs.filter((n) => n.day === day && n.trade === trade).reduce((a, n) => a + n.heads, 0);
-    const forecast = forecasts.filter((f) => f.day === day && f.trade === trade).reduce((a, f) => a + f.heads, 0);
-    return { day, trade, needed, forecast, gap: forecast - needed };
-  }).sort((a, b) => a.day.localeCompare(b.day) || a.trade.localeCompare(b.trade));
-}
-
-/** Trades short on at least one day, worst first, with the days they are short. */
-export function shortfalls(gaps: LabourGap[]): { trade: string; worst: number; days: string[] }[] {
-  const by = new Map<string, { worst: number; days: string[] }>();
-  for (const g of gaps) if (g.gap < 0) {
-    const cur = by.get(g.trade) ?? { worst: 0, days: [] };
-    by.set(g.trade, { worst: Math.min(cur.worst, g.gap), days: [...cur.days, g.day] });
-  }
-  return [...by].map(([trade, v]) => ({ trade, ...v })).sort((a, b) => a.worst - b.worst);
-}
-
-/** Subcontractors who have not forecast next week yet. */
-export function missingForecasts(companies: string[], forecasts: LabourForecast[], days: string[]): string[] {
-  return companies.filter((c) => !forecasts.some((f) => f.company === c && days.includes(f.day)));
-}
-
 // ---------- Daywork sheets and variations ----------
 
 export interface DayworkLabour { name: string; trade: string; hours: number; rate: number }
@@ -218,148 +184,7 @@ export function variationValue(v: Variation, sheets: DayworkSheet[]): { value: n
   return dw ? { value: Math.round(dw * 100) / 100, basis: "daywork" } : { value: 0, basis: "none" };
 }
 
-// ---------- Payments: applications, valuations, retention and CIS ----------
-
-/** CIS status from HMRC's verification: gross payment 0%, registered 20%, not verified 30%. */
-export type CisStatus = "gross" | "net" | "unverified";
-export const CIS_RATE: Record<CisStatus, number> = { gross: 0, net: 0.2, unverified: 0.3 };
-export const CIS_LABEL: Record<CisStatus, string> = { gross: "Gross payment (0%)", net: "Registered (20%)", unverified: "Not verified (30%)" };
-
-export interface ValuationInput {
-  /** Cumulative value of work done to date, as valued by the principal contractor. */
-  grossToDate: number;
-  /** The part of it that is materials the subcontractor bought (no CIS on these). */
-  materialsToDate: number;
-  prevGrossToDate: number;
-  prevMaterialsToDate: number;
-  retentionPct: number;
-  cis: CisStatus;
-}
-
-/**
- * This period's payment: cumulative value less retention, less what was certified before, less CIS on the labour part.
- * CIS is taken off the payment after VAT and the subcontractor's own materials are removed.
- */
-export function valuation(v: ValuationInput) {
-  const r = (n: number) => Math.round(n * 100) / 100;
-  const keep = 1 - v.retentionPct / 100;
-  const retentionHeld = r(v.grossToDate * (v.retentionPct / 100));
-  const netToDate = r(v.grossToDate * keep);
-  const prevNet = r(v.prevGrossToDate * keep);
-  const thisPeriod = r(netToDate - prevNet);
-  const materials = r(Math.max(0, (v.materialsToDate - v.prevMaterialsToDate) * keep));
-  const cisBase = r(Math.max(0, thisPeriod - materials));
-  const cisDeduction = r(cisBase * CIS_RATE[v.cis]);
-  return { retentionHeld, netToDate, prevNet, thisPeriod, materials, cisBase, cisDeduction, payable: r(thisPeriod - cisDeduction) };
-}
-
-export interface PaymentTerms { dueDays: number; finalDays: number; payLessDays: number; noticeDays: number }
-/** Common subcontract terms: due 7 days after the application, paid within 28 days of due, pay-less notice 7 days before. */
-export const DEFAULT_TERMS: PaymentTerms = { dueDays: 7, finalDays: 21, payLessDays: 7, noticeDays: 5 };
-
-/** Construction Act dates from the application date. */
-export function paymentDates(appliedOn: string, t: PaymentTerms = DEFAULT_TERMS) {
-  const due = addDays(appliedOn, t.dueDays);
-  const finalDate = addDays(due, t.finalDays);
-  return { due, paymentNoticeBy: addDays(due, t.noticeDays), payLessBy: addDays(finalDate, -t.payLessDays), finalDate };
-}
-
-export type ApplicationStatus = "draft" | "submitted" | "valued" | "pay-less" | "paid";
-
-/** What needs doing next on an application, and by when. */
-export function nextPaymentStep(a: { appliedOn: string; status: ApplicationStatus; noticeSent: boolean }, today: string, t: PaymentTerms = DEFAULT_TERMS): { text: string; by: string; overdue: boolean } | null {
-  if (a.status === "paid" || a.status === "draft") return null;
-  const d = paymentDates(a.appliedOn, t);
-  const step = a.status === "submitted" && !a.noticeSent ? { text: "Payment notice", by: d.paymentNoticeBy } : a.status === "submitted" || a.status === "valued" ? { text: "Last day for a pay-less notice", by: d.payLessBy } : { text: "Final date for payment", by: d.finalDate };
-  if (a.status === "valued" && today > d.payLessBy) return { text: "Final date for payment", by: d.finalDate, overdue: today > d.finalDate };
-  return { ...step, overdue: today > step.by };
-}
-
-// ---------- Weather ----------
-
-export interface WeatherHour { time: string; tempC: number; windMph: number; gustMph: number; rainMm: number }
-
-export interface WeatherRule { id: string; label: string; tags: WorkTag[]; measure: "gustMph" | "windMph" | "tempC" | "rainMm"; caution: number; stop: number; below?: boolean; advice: string }
-
-/**
- * Default limits. They are starting points: each site sets its own from the lift plan, the crane and MEWP makers'
- * limits and the concrete or mortar specification.
- * MEWPs: 12.5 m/s (28 mph) is the usual design limit under BS EN 280.
- */
-export const WEATHER_RULES: WeatherRule[] = [
-  { id: "crane", label: "Crane lifts", tags: ["crane"], measure: "gustMph", caution: 30, stop: 38, advice: "Check the anemometer before each lift. Large panels and sheets catch the wind first." },
-  { id: "mewp", label: "MEWPs and cherry pickers", tags: ["mewp"], measure: "gustMph", caution: 22, stop: 28, advice: "28 mph (12.5 m/s) is the usual design limit. Wind is stronger higher up." },
-  { id: "roofing", label: "Roofing and cladding sheets", tags: ["roofing"], measure: "gustMph", caution: 20, stop: 26, advice: "Secure loose sheets and materials on the roof." },
-  { id: "concrete", label: "Concrete pours", tags: ["concrete"], measure: "tempC", caution: 5, stop: 2, below: true, advice: "Protect fresh concrete from frost. Check the mix and curing plan." },
-  { id: "brickwork", label: "Brickwork and mortar", tags: ["brickwork"], measure: "tempC", caution: 5, stop: 3, below: true, advice: "Don't lay below 3°C and falling. Cover new work overnight." },
-  { id: "rain", label: "External painting, screeds and roofing", tags: ["external", "roofing"], measure: "rainMm", caution: 0.5, stop: 2, advice: "Cover materials and reschedule finishes that need a dry day." },
-  { id: "ice", label: "Slips on access routes", tags: [], measure: "tempC", caution: 2, stop: 0, below: true, advice: "Grit walkways, ramps and scaffold boards before the 7:30 start." },
-];
-
-export interface WeatherRisk { rule: WeatherRule; level: "caution" | "stop"; from: string; to: string; peak: number }
-
-const levelOf = (rule: WeatherRule, v: number): "caution" | "stop" | null =>
-  rule.below ? (v <= rule.stop ? "stop" : v <= rule.caution ? "caution" : null) : (v >= rule.stop ? "stop" : v >= rule.caution ? "caution" : null);
-
-/** Runs of hours where a rule is breached, each with its worst level and peak value. Working hours only by default. */
-export function weatherRisks(hours: WeatherHour[], rules: WeatherRule[] = WEATHER_RULES, workFrom = 7, workTo = 18): WeatherRisk[] {
-  const out: WeatherRisk[] = [];
-  const work = hours.filter((h) => { const hr = new Date(h.time).getHours(); return hr >= workFrom && hr < workTo; });
-  for (const rule of rules) {
-    let cur: WeatherRisk | null = null;
-    let prev: string | null = null;
-    for (const h of work) {
-      const v = h[rule.measure];
-      const lv = levelOf(rule, v);
-      const contiguous = prev && new Date(h.time).getTime() - new Date(prev).getTime() <= 3_600_000;
-      if (lv && cur && contiguous) {
-        cur.to = h.time;
-        if (lv === "stop") cur.level = "stop";
-        cur.peak = rule.below ? Math.min(cur.peak, v) : Math.max(cur.peak, v);
-      } else if (lv) {
-        if (cur) out.push(cur);
-        cur = { rule, level: lv, from: h.time, to: h.time, peak: v };
-      } else if (cur) { out.push(cur); cur = null; }
-      prev = h.time;
-    }
-    if (cur) out.push(cur);
-  }
-  return out;
-}
-
-/** Planned work or bookings that fall inside a weather risk window, so they can be flagged or moved. */
-export function workAtRisk<T extends { day: string; start: string; end: string; tags: WorkTag[] }>(items: T[], risks: WeatherRisk[]): { item: T; risk: WeatherRisk }[] {
-  const out: { item: T; risk: WeatherRisk }[] = [];
-  for (const item of items) for (const risk of risks) {
-    if (!risk.rule.tags.some((t) => item.tags.includes(t))) continue;
-    const f = new Date(risk.from), to = new Date(risk.to);
-    const day = iso(f);
-    const win = { start: fromMin(f.getHours() * 60), end: fromMin(to.getHours() * 60 + 60) };
-    if (item.day === day && rangesOverlap(item, win)) out.push({ item, risk });
-  }
-  return out;
-}
-
-/** Tags a booking implies: crane lifts are crane work, deliveries are deliveries. */
-export const bookingTags = (b: Pick<Booking, "kind">): WorkTag[] => (b.kind === "crane" ? ["crane"] : b.kind === "hoist" ? [] : ["deliveries"]);
-
-export const mph = (ms: number) => Math.round(ms * 2.23694);
-
-// ---------- Welfare ----------
-
-export const WELFARE_FACILITIES = ["Toilets", "Drying room", "Canteen and hot food", "Hot water and handwash", "Cleanliness", "Somewhere quiet to rest"] as const;
-export type Facility = (typeof WELFARE_FACILITIES)[number];
-export interface WelfareRating { siteId: string; by: string; at: string; scores: Partial<Record<Facility, number>> }
-
-/** Average stars per facility and overall, from the latest rating by each person. */
-export function welfareScores(ratings: WelfareRating[], siteId: string): { overall: number | null; count: number; byFacility: { facility: Facility; avg: number | null }[] } {
-  const latest = new Map<string, WelfareRating>();
-  for (const r of ratings.filter((x) => x.siteId === siteId).sort((a, b) => a.at.localeCompare(b.at))) latest.set(r.by, r);
-  const rs = [...latest.values()];
-  const avg = (ns: number[]) => (ns.length ? Math.round((ns.reduce((a, n) => a + n, 0) / ns.length) * 10) / 10 : null);
-  const byFacility = WELFARE_FACILITIES.map((facility) => ({ facility, avg: avg(rs.map((r) => r.scores[facility]).filter((n): n is number => typeof n === "number")) }));
-  return { overall: avg(byFacility.map((f) => f.avg).filter((n): n is number => n != null)), count: rs.length, byFacility };
-}
+// ---------- Anonymous concerns ----------
 
 export type ConcernKind = "safety" | "bullying" | "welfare" | "pay" | "wellbeing" | "other";
 /** A short code the reporter keeps, so they can see replies without giving their name. */

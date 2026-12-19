@@ -3,11 +3,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  HIRE_STEPS, PARKING_LABELS, describeMinutes, formatDate, gatePassBlockers, isUrgent, missingTickets, shortNoticeAccess, startLabel, stepIndex, travelMinutes,
-  type JobPost, type PayReputation, type TravelMode,
+  HIRE_STEPS, PARKING_LABELS, formatDate, gatePassBlockers, isUrgent, missingTickets, shortNoticeAccess, startLabel, stepIndex,
+  type JobPost,
 } from "@intrades/shared";
 import { useDemo, activeRole } from "@/lib/store";
-import { useJobsState, useReputation, useSearchAlerts, applyToJob, acceptOffer, setHire, siteKey, heldTickets, type Hire } from "@/lib/jobs";
+import { useJobsState, useSearchAlerts, applyToJob, acceptOffer, setHire, siteKey, heldTickets, type Hire } from "@/lib/jobs";
 import { blockersFor } from "@/lib/apply";
 
 /** Header and tabs for the jobs area. */
@@ -20,7 +20,6 @@ export function JobsTabs() {
     { href: "/jobs", label: "Jobs", badge: null as number | null },
     { href: "/jobs/urgent", label: "⚡ Short notice", badge: null },
     { href: "/jobs/saved", label: "Saved searches", badge: fresh.length || null },
-    { href: "/jobs/pay", label: "Pay ratings", badge: null },
     ...(firm ? [{ href: "/jobs/post", label: "Post a job", badge: null }] : []),
   ];
   return (
@@ -43,61 +42,11 @@ export function JobsTabs() {
   );
 }
 
-const BADGE_STYLE: Record<PayReputation["badge"], string> = {
-  "pays-on-time": "bg-green-50 text-green-800 ring-green-200",
-  "mostly-on-time": "bg-amber-50 text-amber-800 ring-amber-200",
-  "often-late": "bg-red-50 text-red-700 ring-red-200",
-  "too-few": "bg-slate-50 text-slate-500 ring-slate-200",
-};
-
-export function PayBadge({ rep, compact = false }: { rep: PayReputation; compact?: boolean }) {
-  const icon = rep.badge === "pays-on-time" ? "✓" : rep.badge === "often-late" ? "!" : "£";
-  return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${BADGE_STYLE[rep.badge]}`}
-      title={rep.count ? `${rep.onTimePercent}% paid on time across ${rep.count} verified ratings in the last 18 months` : "No verified pay ratings yet"}>
-      {icon} {rep.label}{!compact && rep.badge !== "too-few" && ` · ${rep.onTimePercent}% on time`}
-    </span>
-  );
-}
-
 export function UrgentTag() {
   return <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">⚡ Short notice</span>;
 }
 
-export type Travel = { mode: TravelMode; max: number } | null;
-
-export const TRAVEL_OPTIONS: { label: string; value: Travel }[] = [
-  { label: "Any travel time", value: null },
-  { label: "🚗 Up to 20 min", value: { mode: "car", max: 20 } },
-  { label: "🚗 Up to 30 min", value: { mode: "car", max: 30 } },
-  { label: "🚗 Up to 45 min", value: { mode: "car", max: 45 } },
-  { label: "🚗 Up to 1 hour", value: { mode: "car", max: 60 } },
-  { label: "🚆 Up to 30 min", value: { mode: "transit", max: 30 } },
-  { label: "🚆 Up to 45 min", value: { mode: "transit", max: 45 } },
-  { label: "🚆 Up to 1 hour", value: { mode: "transit", max: 60 } },
-];
-
-export function TravelSelect({ value, onChange, disabled, className = "" }: { value: Travel; onChange: (t: Travel) => void; disabled?: boolean; className?: string }) {
-  const idx = TRAVEL_OPTIONS.findIndex((o) => o.value?.mode === value?.mode && o.value?.max === value?.max);
-  return (
-    <select className={`input w-auto ${className}`} aria-label="Travel time" disabled={disabled} value={Math.max(0, idx)}
-      title={disabled ? "Search a postcode or use your location first" : "Estimated door-to-door time"}
-      onChange={(e) => onChange(TRAVEL_OPTIONS[Number(e.target.value)].value)}>
-      {TRAVEL_OPTIONS.map((o, i) => <option key={o.label} value={i}>{o.label}</option>)}
-    </select>
-  );
-}
-
-/** Drive and public transport estimates from a point, for a card or panel. */
-export function TravelLine({ from, job }: { from: { lat: number; lng: number } | null; job: JobPost }) {
-  if (!from) return null;
-  const car = travelMinutes(from, job, "car");
-  const pt = travelMinutes(from, job, "transit", job.station);
-  return <span className="whitespace-nowrap">🚗 {describeMinutes(car)} · 🚆 {describeMinutes(pt)}</span>;
-}
-
-export function JobCard({ job, from, miles, href, onClick, selected }: { job: JobPost; from: { lat: number; lng: number } | null; miles?: number | null; href?: string; onClick?: () => void; selected?: boolean }) {
-  const rep = useReputation()(job.firmId);
+export function JobCard({ job, miles, href, onClick, selected }: { job: JobPost; miles?: number | null; href?: string; onClick?: () => void; selected?: boolean }) {
   const st = useJobsState();
   const hire = st.hires.find((h) => h.jobId === job.id && h.stage !== "withdrawn");
   const urgent = isUrgent(job);
@@ -105,7 +54,7 @@ export function JobCard({ job, from, miles, href, onClick, selected }: { job: Jo
     <>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">{urgent && <UrgentTag />}<PayBadge rep={rep} compact /></div>
+          <div className="flex flex-wrap items-center gap-1.5">{urgent && <UrgentTag />}</div>
           <h3 className="mt-1 text-[15px] font-semibold leading-snug text-slate-900">{job.title}</h3>
           <p className="truncate text-[13px] text-slate-500">{job.firm} · {job.postcode}{miles != null && ` · ${miles.toFixed(1)} mi`}</p>
         </div>
@@ -119,7 +68,6 @@ export function JobCard({ job, from, miles, href, onClick, selected }: { job: Jo
         <span>{job.weeks} week{job.weeks === 1 ? "" : "s"}</span>
         <span>{job.headcount - job.filled} of {job.headcount} place{job.headcount === 1 ? "" : "s"} left</span>
         <span>🅿 {PARKING_LABELS[job.parking].split(":")[0]}</span>
-        <TravelLine from={from} job={job} />
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1">
         {job.tickets.map((t) => <span key={t} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">{t}</span>)}
@@ -153,7 +101,6 @@ export function liveStage(hire: Hire, inducted: boolean): Hire["stage"] {
 export function JobDetail({ job, from, onClose }: { job: JobPost; from: { lat: number; lng: number; label?: string } | null; onClose?: () => void }) {
   const s = useDemo();
   const st = useJobsState();
-  const rep = useReputation()(job.firmId);
   const hire = st.hires.find((h) => h.jobId === job.id && h.stage !== "withdrawn");
   const p = s.profile;
   const key = siteKey(job);
@@ -222,20 +169,8 @@ export function JobDetail({ job, from, onClose }: { job: JobPost; from: { lat: n
           <ul className="mt-1.5 space-y-1 text-slate-700">
             <li>🅿 <b>{PARKING_LABELS[job.parking]}</b>{job.parkingNote && <span className="text-slate-500">. {job.parkingNote}</span>}</li>
             <li>🚆 {job.station ? `${job.station.name}: ${job.station.walkMinutes} min walk` : "No station within walking distance"}</li>
-            {from && <li>⏱ From {from.label || "you"}: <TravelLine from={from} job={job} /> <span className="text-xs text-slate-400">(estimate)</span></li>}
           </ul>
           <a className="mt-2 inline-block text-xs font-semibold underline" href={`https://www.google.com/maps/dir/?api=1&destination=${job.lat},${job.lng}`} target="_blank" rel="noreferrer">Exact route in Google Maps</a>
-        </section>
-
-        <section className="rounded-xl border border-slate-200 p-3 text-sm">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-semibold">How {job.firm.split(" ").slice(0, 3).join(" ")} pays</h3>
-            <PayBadge rep={rep} compact />
-          </div>
-          {rep.count ? (
-            <p className="mt-1 text-slate-600">{rep.onTimePercent}% paid on time · {rep.againPercent}% would work for them again{rep.notPaid ? ` · ${rep.notPaid} still unpaid` : ""}. From {rep.count} operatives with timesheets on their sites.</p>
-          ) : <p className="mt-1 text-slate-600">No one has rated them yet.</p>}
-          <Link href={`/jobs/pay?firm=${job.firmId}`} className="mt-1 inline-block text-xs font-semibold underline">All pay ratings</Link>
         </section>
         {job.siteId && <Link href={`/map?site=${job.siteId}`} className="block text-xs text-slate-500 underline">See the site on the map</Link>}
       </div>

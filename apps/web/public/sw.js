@@ -1,6 +1,6 @@
 // Intrades offline support: pages and app files the phone has opened stay available with no signal.
 // App files (hashed, never change) are served from cache first; pages and data try the network first
-// and fall back to the last copy. Changes made offline are kept on the phone and synced by the app.
+// and fall back to the last copy.
 const CACHE = "intrades-v1";
 
 self.addEventListener("install", () => self.skipWaiting());

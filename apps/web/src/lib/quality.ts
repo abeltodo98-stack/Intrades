@@ -2,11 +2,11 @@
 
 // Demo-only storage for the quality and safety hub: QR locations, inspection and test plans (ITPs) and their
 // sign-offs, certificates, permits to work, incidents, audits, equipment and fire/first aid checks, toolbox talk
-// signatures, the audit trail and the offline queue. Snags themselves live with the team's issues (team.ts) so
+// signatures and the audit trail. Snags themselves live with the team's issues (team.ts) so
 // inspection mode and the hub share one list. In the real build these are Postgres tables, synced to phones.
 import { useSyncExternalStore } from "react";
 import {
-  enqueue, type AuditAnswer, type CheckGroup, type IncidentKind, type ItpSignoff, type ItpStep, type PermitTypeId, type Queued, type SiteLocation,
+  type AuditAnswer, type CheckGroup, type IncidentKind, type ItpSignoff, type ItpStep, type PermitTypeId, type SiteLocation,
 } from "@intrades/shared";
 import { isoDay, newId } from "./firm";
 import { updateTeam, type Issue, type TeamState } from "./team";
@@ -86,7 +86,6 @@ export interface HubEvent {
   area: "snag" | "itp" | "permit" | "incident" | "audit" | "check" | "talk" | "location" | "report";
   text: string;
   photo?: string | null;
-  offline?: boolean;
 }
 
 export interface QualityState {
@@ -104,7 +103,6 @@ export interface QualityState {
   /** Toolbox talk id → names of the operatives who signed it. */
   talkSigns: Record<string, string[]>;
   events: HubEvent[];
-  pending: Queued[];
 }
 
 /** Scored audits. Questions are grouped so the report shows where marks were lost. */
@@ -158,7 +156,7 @@ export const ITP_TEMPLATES: { id: string; name: string; company: string; steps: 
 
 const KEY = "intrades-quality-v1";
 const EMPTY: QualityState = {
-  seeded: false, locations: [], itps: [], signoffs: [], certs: [], permits: [], incidents: [], audits: [], assets: [], checks: [], responders: [], talkSigns: {}, events: [], pending: [],
+  seeded: false, locations: [], itps: [], signoffs: [], certs: [], permits: [], incidents: [], audits: [], assets: [], checks: [], responders: [], talkSigns: {}, events: [],
 };
 
 let cache: QualityState | null = null;
@@ -207,34 +205,10 @@ export function useQuality(): QualityState & { hydrated: boolean } {
   return { ...s, hydrated };
 }
 
-// ---------- Offline ----------
-
-const OFFLINE_KEY = "intrades-force-offline";
-
-/** True when the phone has no signal, or the demo's "no signal" switch is on. */
-export function isOffline(): boolean {
-  if (typeof window === "undefined") return false;
-  return !navigator.onLine || sessionStorage.getItem(OFFLINE_KEY) === "1";
-}
-
-export function setForceOffline(on: boolean) {
-  if (on) sessionStorage.setItem(OFFLINE_KEY, "1");
-  else sessionStorage.removeItem(OFFLINE_KEY);
-  window.dispatchEvent(new Event(on ? "offline" : "online"));
-}
-
-/**
- * Records an action in the audit trail. With no signal it is also queued, and the banner shows it waiting
- * to sync. Every change in the hub goes through here, so the trail is complete.
- */
-export function logEvent(e: Omit<HubEvent, "id" | "at" | "offline"> & { at?: string }) {
-  const offline = isOffline();
-  const ev: HubEvent = { ...e, id: newId(), at: e.at ?? new Date().toISOString(), offline };
-  updateQuality((s) => ({ ...s, events: [...s.events, ev], pending: offline ? enqueue(s.pending, { id: ev.id, at: ev.at, text: ev.text }) : s.pending }));
-}
-
-export function clearPending() {
-  updateQuality((s) => ({ ...s, pending: [] }));
+/** Records an action in the audit trail. Every change in the hub goes through here, so the trail is complete. */
+export function logEvent(e: Omit<HubEvent, "id" | "at"> & { at?: string }) {
+  const ev: HubEvent = { ...e, id: newId(), at: e.at ?? new Date().toISOString() };
+  updateQuality((s) => ({ ...s, events: [...s.events, ev] }));
 }
 
 // ---------- Snags shared with the team's issue list ----------
@@ -257,7 +231,7 @@ export function moveIssue(i: Issue, state: Issue["state"], by: string, text: str
     ...s,
     issues: s.issues.map((x) => (x.id === i.id ? {
       ...x, state, closedAt: state === "closed" ? at : null, fixPhoto: state === "fixed" && photo ? photo : state === "open" ? null : x.fixPhoto,
-      history: [...x.history, { at, by, text, photo, offline: isOffline() }],
+      history: [...x.history, { at, by, text, photo}],
     } : x)),
   }));
   logEvent({ by, siteId: i.siteId, locationId: i.locationId ?? "", ref: i.id, area: "snag", text: `${text}: ${i.title}`, photo });
@@ -265,7 +239,7 @@ export function moveIssue(i: Issue, state: Issue["state"], by: string, text: str
 
 export function raiseIssue(fields: Omit<Issue, "id" | "raisedAt" | "history" | "state">, photoNote = "Raised") {
   const at = new Date().toISOString();
-  const issue: Issue = { ...fields, id: newId(), raisedAt: at, state: "open", history: [{ at, by: fields.raisedBy, text: photoNote, photo: fields.photo, offline: isOffline() }] };
+  const issue: Issue = { ...fields, id: newId(), raisedAt: at, state: "open", history: [{ at, by: fields.raisedBy, text: photoNote, photo: fields.photo}] };
   updateTeam((s) => ({ ...s, issues: [...s.issues, issue] }));
   logEvent({ by: fields.raisedBy, siteId: fields.siteId, locationId: fields.locationId ?? "", ref: issue.id, area: "snag", text: `Raised ${fields.category === "safety" ? "safety issue" : "snag"}: ${fields.title}`, photo: fields.photo });
   return issue;
@@ -440,7 +414,7 @@ function seed(): QualityState {
     ev(rel(-3), "Rachel Okoro", "st0", "st0-scaf-e", "permit", "Issued working at height permit to Sean Doyle"),
   ];
 
-  return { seeded: true, locations: L, itps, signoffs, certs, permits, incidents, audits, assets, checks, responders, talkSigns: {}, events, pending: [] };
+  return { seeded: true, locations: L, itps, signoffs, certs, permits, incidents, audits, assets, checks, responders, talkSigns: {}, events };
 }
 
 export const GROUP_LABEL: Record<CheckGroup, string> = { equipment: "Equipment", fire: "Fire", "first-aid": "First aid" };

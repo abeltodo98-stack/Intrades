@@ -49,7 +49,7 @@ export interface Issue {
   raisedBy: string;
   raisedAt: string;
   source: "inspection" | "spot-check" | "snag" | "qr";
-  history: { at: string; by: string; text: string; photo?: string | null; offline?: boolean }[];
+  history: { at: string; by: string; text: string; photo?: string | null }[];
   /** The QR location it was raised at (quality and safety hub). */
   locationId?: string;
   /** The operative asked to fix it, when it's one person's job. "__me__" in the demo seed is whoever is viewing. */

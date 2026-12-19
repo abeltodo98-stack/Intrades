@@ -1,12 +1,12 @@
 "use client";
 
-// Demo-only storage for job search: job posts, saved searches, quick hires, firm applicants and pay ratings.
+// Demo-only storage for job search: job posts, saved searches, quick hires and firm applicants.
 // Job posts are seeded from the public site data (made-up rates and details on real sites) so the map has jobs
 // to show. In the real build, firms post these and they live in Postgres.
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import {
-  TRADE_GROUPS, firmSlug, isLikelyHiring, isoDate, likelyTrades, payReputation, timeLeft, distanceMiles, matchesSearch, searchResults,
-  type JobPost, type HireStage, type Parking, type PayRating, type SavedSearch, type Site, type PayReputation,
+  TRADE_GROUPS, firmSlug, isLikelyHiring, isoDate, likelyTrades, timeLeft, distanceMiles, matchesSearch, searchResults,
+  type JobPost, type HireStage, type Parking, type SavedSearch, type Site,
 } from "@intrades/shared";
 import { useSites } from "./sites";
 import { update as updateDemo, type DemoState } from "./store";
@@ -43,11 +43,10 @@ export interface JobsState {
   searches: SavedSearch[];
   hires: Hire[];
   applicants: Applicant[];
-  ratings: PayRating[];
 }
 
 const KEY = "intrades-jobs-v1";
-const EMPTY: JobsState = { posted: [], searches: [], hires: [], applicants: [], ratings: [] };
+const EMPTY: JobsState = { posted: [], searches: [], hires: [], applicants: [] };
 let cache: JobsState | null = null;
 const listeners = new Set<() => void>();
 
@@ -155,22 +154,6 @@ export function seedJobs(sites: Site[], now: Date = new Date()): JobPost[] {
   return out;
 }
 
-/** Made-up pay ratings per firm so every firm on the map has a believable record. */
-export function seedRatings(firmId: string, now: Date = new Date()): PayRating[] {
-  const h = hash(firmId);
-  const count = h % 13;
-  const kind = h % 7; // 0: often late, 1-2: mixed, 3-6: good
-  const out: PayRating[] = [];
-  for (let i = 0; i < count; i++) {
-    const r = hash(`${firmId}:${i}`) % 100;
-    const paid: PayRating["paid"] = kind === 0 ? (r < 35 ? "on-time" : r < 70 ? "late" : r < 92 ? "very-late" : "not-paid")
-      : kind <= 2 ? (r < 72 ? "on-time" : r < 95 ? "late" : "very-late")
-      : r < 94 ? "on-time" : "late";
-    out.push({ id: `seed-${firmId}-${i}`, firmId, paid, again: paid === "on-time" || (paid === "late" && r % 2 === 0), at: new Date(now.getTime() - (5 + ((r * 37) % 400)) * 86_400_000).toISOString(), verified: true });
-  }
-  return out;
-}
-
 let seeded: { day: string; jobs: JobPost[] } | null = null;
 function seededToday(sites: Site[]): JobPost[] {
   const day = isoDate(new Date());
@@ -189,15 +172,6 @@ export function useJobs(): { jobs: JobPost[] | null; sites: Site[] | null } {
     return [...st.posted, ...base].map((j) => (filled.has(j.id) ? { ...j, filled: Math.min(j.headcount, j.filled + 1) } : j));
   }, [sites, st.posted, st.hires]);
   return { jobs, sites };
-}
-
-/** A firm's pay record: seeded ratings plus any made in this browser. */
-export function useReputation() {
-  const { ratings } = useJobsState();
-  return useCallback(
-    (firmId: string): PayReputation => payReputation([...seedRatings(firmId), ...ratings.filter((r) => r.firmId === firmId)]),
-    [ratings],
-  );
 }
 
 /* ---------- Saved searches ---------- */
@@ -258,20 +232,6 @@ export function heldTickets(s: DemoState): string[] {
   const p = s.profile;
   if (!p) return [];
   return [p.cscs?.number ? "CSCS" : "", p.ipaf?.palNumber ? "IPAF" : "", ...p.otherTickets.map((t) => t.name)].filter(Boolean);
-}
-
-/** Firms this operative has confirmed time with: confirmed history entries, logged shifts, and finished quick hires. */
-export function workedFor(s: DemoState, hires: Hire[]): string[] {
-  const names = [
-    ...(s.profile?.history ?? []).filter((h) => h.confirmed || h.siteId).map((h) => h.contractor),
-    ...s.shifts.filter((x) => x.clockOut).map((x) => x.contractor),
-    ...hires.filter((h) => h.stage === "pass" && h.job.startDate <= isoDate(new Date())).map((h) => h.job.firm),
-  ];
-  return [...new Set(names.filter(Boolean).map((n) => firmSlug(n.split(/\s*,\s*(?=[A-Z])/)[0])))];
-}
-
-export function rateFirm(firmId: string, paid: PayRating["paid"], again: boolean) {
-  updateJobs((st) => ({ ...st, ratings: [{ id: newId(), firmId, paid, again, at: new Date().toISOString(), verified: true }, ...st.ratings] }));
 }
 
 /* ---------- Firm side ---------- */

@@ -1,33 +1,16 @@
 "use client";
 
-// Demo-only storage for running the site: the daily plan and 6am briefing, gate, crane and hoist bookings, labour
-// forecasts, daywork sheets and variations, payment applications, welfare ratings and concerns. In the real build
-// these are Postgres tables synced to phones, the briefing is a scheduled push, and weather comes from a paid feed.
+// Demo-only storage for running the site: the daily plan and 6am briefing, gate, crane and hoist bookings, daywork
+// sheets and variations, and anonymous concerns (shown in H&S). In the real build these are Postgres tables synced
+// to phones, and the briefing is a scheduled push.
 import { useSyncExternalStore } from "react";
 import {
-  addDays, nextWorkWeek, workWeek, type Booking, type CisStatus, type ConcernKind, type DayworkSheet, type LabourForecast, type LabourNeed,
-  type PlanItem, type Variation, type WelfareRating, type WorkTag, type ApplicationStatus, type ValuationInput,
+  addDays, type Booking, type ConcernKind, type DayworkSheet, type PlanItem, type Variation, type WorkTag,
 } from "@intrades/shared";
 import { isoDay, newId } from "./firm";
 import type { LangCode } from "./i18n";
 
 export interface Resource { id: string; siteId: string; kind: "gate" | "crane" | "hoist"; name: string; open: string; close: string }
-
-export interface PaymentApp extends Omit<ValuationInput, "cis"> {
-  id: string;
-  siteId: string;
-  company: string;
-  period: number;
-  appliedOn: string;
-  /** What the subcontractor asked for (cumulative); grossToDate is what the QS valued. */
-  appliedGross: number;
-  /** The materials part of what they asked for (no CIS on it). */
-  appliedMaterials?: number;
-  status: ApplicationStatus;
-  noticeSent: boolean;
-  payLessReason?: string;
-  paidOn?: string;
-}
 
 export interface ConcernReply { at: string; by: string; text: string }
 export interface Concern { id: string; code: string; siteId: string; kind: ConcernKind; text: string; at: string; name: string | null; status: "new" | "looking" | "closed"; replies: ConcernReply[] }
@@ -40,23 +23,16 @@ export interface OpsState {
   resources: Resource[];
   plan: PlanItem[];
   bookings: Booking[];
-  needs: LabourNeed[];
-  forecasts: LabourForecast[];
   dayworks: DayworkSheet[];
   variations: Variation[];
-  apps: PaymentApp[];
-  cis: Record<string, CisStatus>;
-  ratings: WelfareRating[];
   concerns: Concern[];
   /** `${siteId}|${day}` → when the briefing was sent early, the manager's note and who has read it. */
   briefings: Record<string, BriefingDay>;
   lang: LangCode | null;
-  /** Demo: show a stormy, freezing day instead of the live forecast. */
-  demoStorm: boolean;
 }
 
 const KEY = "intrades-ops-v1";
-const EMPTY: OpsState = { seeded: false, seedDay: "", resources: [], plan: [], bookings: [], needs: [], forecasts: [], dayworks: [], variations: [], apps: [], cis: {}, ratings: [], concerns: [], briefings: {}, lang: null, demoStorm: true };
+const EMPTY: OpsState = { seeded: false, seedDay: "", resources: [], plan: [], bookings: [], dayworks: [], variations: [], concerns: [], briefings: {}, lang: null };
 
 let cache: OpsState | null = null;
 const listeners = new Set<() => void>();
@@ -122,7 +98,7 @@ export const SITE_COMPANIES: Record<string, { company: string; trades: string[] 
   ],
 };
 
-// ---------- Day-relative demo data: today's plan and bookings, next week's forecast ----------
+// ---------- Day-relative demo data: today's and tomorrow's plan and bookings ----------
 
 type PlanSeed = [zone: string, company: string, activity: string, start: string, end: string, heads: number, tags: WorkTag[]];
 
@@ -160,8 +136,6 @@ const BOOK_ST0: BookSeed[] = [
   ["15:00", "15:30", "delivery", "st0-g2", "Northway Scaffolding (demo)", "Collect spare tube and fittings", "Flatbed", "requested"],
 ];
 
-const NEEDS_ST0: [string, number][] = [["Dryliner", 8], ["Electrician", 5], ["Plumber", 3], ["Bricklayer", 5], ["Scaffolder", 2], ["Fire stopping installer", 3], ["Roofer", 3]];
-
 function planFor(siteId: string, day: string, rows: PlanSeed[]): PlanItem[] {
   return rows.map(([zone, company, activity, start, end, heads, tags]) => ({ id: newId(), siteId, day, zone, company, activity, start, end, heads, tags }));
 }
@@ -172,34 +146,16 @@ function bookingsFor(siteId: string, day: string, rows: BookSeed[], tomorrow = f
   }));
 }
 
-/** Keeps today's plan, bookings and next week's forecast fresh. Anything people added for later days stays. */
+/** Keeps today's plan and bookings fresh. Anything people added for later days stays. */
 function refreshDays(s: OpsState, today: string): OpsState {
   const tomorrow = addDays(today, new Date(today + "T12:00:00").getDay() === 5 ? 3 : 1);
   const keepPlan = s.plan.filter((p) => p.day > today && p.day !== tomorrow);
   const keepBook = s.bookings.filter((b) => b.day > today && b.day !== tomorrow);
-  const next = nextWorkWeek(today);
-  const r = (i: number) => ((i * 7919) % 13) / 13;
-  const needs: LabourNeed[] = next.flatMap((day, d) => NEEDS_ST0.map(([trade, heads]) => ({ siteId: "st0", day, trade, heads: trade === "Roofer" && d > 2 ? 0 : heads })));
-  const forecasts: LabourForecast[] = [];
-  SITE_COMPANIES.st0.forEach((c, ci) => {
-    if (c.company === "Skyline Roofing (demo)") return; // hasn't forecast yet
-    for (const trade of c.trades) {
-      const need = NEEDS_ST0.find((n) => n[0] === trade)?.[1] ?? 0;
-      next.forEach((day, d) => {
-        const short = trade === "Bricklayer" ? (d >= 2 ? 2 : 0) : trade === "Fire stopping installer" ? 1 : trade === "Electrician" && d === 4 ? 2 : 0;
-        const heads = trade === "Ceiling fixer" ? 2 : Math.max(0, need - short + (r(ci + d) > 0.85 ? 1 : 0));
-        forecasts.push({ siteId: "st0", day, trade, company: c.company, heads });
-      });
-    }
-  });
-  const thisWeek = workWeek(today);
   return {
     ...s,
     seedDay: today,
     plan: [...keepPlan, ...planFor("st0", today, PLAN_ST0), ...planFor("st1", today, PLAN_ST1), ...planFor("st0", tomorrow, PLAN_ST0.filter((p) => !p[6].includes("concrete")))],
     bookings: [...keepBook, ...bookingsFor("st0", today, BOOK_ST0), ...bookingsFor("st0", tomorrow, BOOK_ST0.slice(0, 5), true)],
-    needs: [...s.needs.filter((n) => n.siteId !== "st0" || !next.includes(n.day)), ...needs].filter((n) => n.day >= thisWeek[0]),
-    forecasts: [...s.forecasts.filter((f) => f.siteId !== "st0" || !next.includes(f.day) || !SITE_COMPANIES.st0.some((c) => c.company === f.company)), ...forecasts].filter((f) => f.day >= thisWeek[0]),
   };
 }
 
@@ -228,27 +184,13 @@ function seed(): OpsState {
     { id: "dw3", siteId: "st0", ref: "DW-033", day: inDays(-1), company: "Apex Interiors (demo)", zone: "Level 2", description: "Strip out and re-board wall damaged by plumber's leak, flat 2.03", instructedBy: "Imran Siddiqui", labour: [lab("Tomasz Kowalski", "Dryliner", 5, 28), lab("Daniel Reid", "Taper and jointer", 3, 26)], materials: [{ text: "Moisture board (4 sheets)", cost: 86 }], plant: [{ text: "Skip share", cost: 40 }], photos: ["demo"], status: "submitted" },
     { id: "dw4", siteId: "st0", ref: "DW-029", day: inDays(-12), company: "Brightwire Electrical (demo)", zone: "Level 1", description: "Temporary lighting to stair core after power cut", instructedBy: "Rachel Okoro", labour: [lab("Sana Iqbal", "Electrician", 3, 34)], materials: [{ text: "Festoon lighting", cost: 65 }], plant: [], photos: [], status: "rejected", rejectReason: "Covered by the temporary services package, not extra work" },
   ];
-  const app = (id: string, company: string, period: number, appliedOn: string, appliedGross: number, grossToDate: number, materialsToDate: number, prevGrossToDate: number, prevMaterialsToDate: number, status: ApplicationStatus, noticeSent: boolean, extra: Partial<PaymentApp> = {}): PaymentApp =>
-    ({ id, siteId: "st0", company, period, appliedOn, appliedGross, grossToDate, materialsToDate, prevGrossToDate, prevMaterialsToDate, retentionPct: 5, status, noticeSent, ...extra });
-  const apps: PaymentApp[] = [
-    app("pa1", "Apex Interiors (demo)", 7, inDays(-4), 412_500, 398_200, 121_000, 351_000, 104_000, "submitted", false),
-    app("pa2", "Brightwire Electrical (demo)", 7, inDays(-19), 288_000, 281_400, 98_000, 246_300, 86_000, "valued", true),
-    app("pa3", "ClearFlow Plumbing (demo)", 6, inDays(-16), 164_000, 151_000, 61_000, 139_500, 57_000, "pay-less", true, { payLessReason: "£8,400 held: bathroom pod connections on L2 failed pressure test, retest due" }),
-    app("pa4", "Keystone Brickwork (demo)", 7, inDays(-2), 236_800, 0, 0, 205_000, 58_000, "submitted", false),
-    app("pa5", "Northway Scaffolding (demo)", 6, inDays(-33), 96_000, 94_000, 0, 81_000, 0, "paid", true, { paidOn: inDays(-5) }),
-    app("pa6", "Apex Interiors (demo)", 6, inDays(-34), 360_000, 351_000, 104_000, 298_000, 90_000, "paid", true, { paidOn: inDays(-6) }),
-  ];
-  const ratings: WelfareRating[] = [
-    ["Kwame Mensah", 4, 2, 4, 5, 4, 3], ["Andrei Popescu", 4, 2, 3, 4, 4, 2], ["Liam Walsh", 5, 3, 4, 5, 5, 3], ["Grace Osei", 3, 2, 4, 4, 3, 3], ["Mateusz Wisniewski", 4, 1, 3, 4, 4, 2],
-  ].map(([by, a, b, c, d, e, f], i) => ({ siteId: "st0", by: by as string, at: ago(i + 1), scores: { Toilets: a as number, "Drying room": b as number, "Canteen and hot food": c as number, "Hot water and handwash": d as number, Cleanliness: e as number, "Somewhere quiet to rest": f as number } }));
   const concerns: Concern[] = [
     { id: "c1", code: "K7MX2Q", siteId: "st0", kind: "welfare", text: "Drying room heater has been broken for a week, gear is still wet in the morning.", at: ago(2, 7), name: null, status: "looking", replies: [{ at: ago(1, 11), by: "Rachel Okoro, site manager", text: "Thanks for flagging. Electrician booked for Thursday, two portable dryers in the room from today." }] },
     { id: "c2", code: "P3RT9H", siteId: "st0", kind: "safety", text: "Gate marshal not always there when lorries reverse in at gate 1 around 8am.", at: ago(4, 8), name: null, status: "closed", replies: [{ at: ago(3, 10), by: "Steve Collins, logistics", text: "Second marshal now on from 7:30 to 9:30 on the busiest days. Please tell us if it happens again." }] },
     { id: "c3", code: "W8NA4C", siteId: "st0", kind: "wellbeing", text: "One of the lads on level 3 seems really low lately, not himself. Don't know who to tell.", at: ago(0, 7), name: null, status: "new", replies: [] },
   ];
   const s: OpsState = {
-    ...EMPTY, seeded: true, seedDay: "", resources, variations, dayworks, apps, ratings, concerns,
-    cis: { "Apex Interiors (demo)": "gross", "Brightwire Electrical (demo)": "gross", "ClearFlow Plumbing (demo)": "net", "Keystone Brickwork (demo)": "net", "Northway Scaffolding (demo)": "gross", "Firewall Passive Protection (demo)": "net", "Skyline Roofing (demo)": "unverified" },
+    ...EMPTY, seeded: true, seedDay: "", resources, variations, dayworks, concerns,
   };
   return s;
 }

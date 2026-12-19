@@ -7,10 +7,8 @@ import { RequireAccount } from "@/components/RequireAccount";
 import { DemoNote, Initials } from "@/components/FirmUI";
 import { TodayTab } from "@/components/ops/today";
 import { BookingsTab } from "@/components/ops/bookings";
-import { LabourTab } from "@/components/ops/labour";
-import { DayworkTab, PaymentsTab } from "@/components/ops/money";
-import { WeatherTab } from "@/components/ops/weather";
-import { TalksTab, WelfareTab } from "@/components/ops/welfare";
+import { DayworkTab } from "@/components/ops/daywork";
+import { TalksTab } from "@/components/ops/talks";
 import { LangPicker, useLang } from "@/components/ops/common";
 import { useFirm } from "@/lib/firm";
 import { useOps } from "@/lib/siteops";
@@ -27,11 +25,11 @@ type Tab = { id: string; label: string };
 function tabsFor(lens: OpsLens, lang: ReturnType<typeof useLang>): Tab[] {
   const t = (id: string, label: string) => ({ id, label });
   switch (lens) {
-    case "operative": return [t("today", tr(lang, "tabToday")), t("weather", tr(lang, "tabWeather")), t("welfare", tr(lang, "tabWelfare")), t("talks", tr(lang, "tabTalks"))];
-    case "subcontractor": return [t("today", "Today"), t("bookings", "Book deliveries and lifts"), t("labour", "Labour forecast"), t("daywork", "Daywork and variations"), t("payments", "Payments"), t("weather", "Weather"), t("welfare", "Welfare")];
-    case "logistics": return [t("bookings", "Gate and crane bookings"), t("today", "Today"), t("weather", "Weather"), t("welfare", "Welfare")];
-    case "commercial": return [t("payments", "Payments and CIS"), t("daywork", "Daywork and variations"), t("labour", "Labour forecast"), t("today", "Today")];
-    default: return [t("today", "Daily plan and briefing"), t("bookings", "Bookings"), t("labour", "Labour forecast"), t("daywork", "Daywork and variations"), t("payments", "Payments"), t("weather", "Weather"), t("welfare", "Welfare"), t("talks", "Toolbox talks")];
+    case "operative": return [t("today", tr(lang, "tabToday")), t("talks", tr(lang, "tabTalks"))];
+    case "subcontractor": return [t("today", "Today"), t("bookings", "Book deliveries and lifts"), t("daywork", "Daywork and variations")];
+    case "logistics": return [t("bookings", "Gate and crane bookings"), t("today", "Today")];
+    case "commercial": return [t("daywork", "Daywork and variations"), t("today", "Today")];
+    default: return [t("today", "Daily plan and briefing"), t("bookings", "Bookings"), t("daywork", "Daywork and variations"), t("talks", "Toolbox talks")];
   }
 }
 
@@ -73,7 +71,7 @@ function Site() {
         {tabs.map((x) => <button key={x.id} onClick={() => go(x.id)} className={`shrink-0 rounded-full px-3 py-1.5 ${tab === x.id ? "bg-slate-900 font-semibold text-white" : "bg-white ring-1 ring-slate-200 hover:ring-amber-400"}`}>{x.label}</button>)}
       </nav>
       {!site ? <div className="card p-8 text-center text-slate-600">No sites yet. <Link className="underline" href="/my-sites">Add a site</Link></div> : <Body tab={tab} v={v} siteId={site.id} go={go} />}
-      <DemoNote>plans, bookings, forecasts, daywork, payments and concerns are made up and saved only in this browser. In the full app the 6am briefing is a phone notification, bookings and sign-offs sync between phones, and payments link to the accounts system.</DemoNote>
+      <DemoNote>plans, bookings and daywork are made up and saved only in this browser. In the full app the 6am briefing is a phone notification, and bookings and sign-offs sync between phones.</DemoNote>
     </main>
   );
 }
@@ -81,11 +79,7 @@ function Site() {
 function Body({ tab, v, siteId, go }: { tab: string; v: OpsViewer; siteId: string; go: (t: string) => void }) {
   switch (tab) {
     case "bookings": return <BookingsTab v={v} siteId={siteId} />;
-    case "labour": return <LabourTab v={v} siteId={siteId} />;
     case "daywork": return <DayworkTab v={v} siteId={siteId} />;
-    case "payments": return <PaymentsTab v={v} siteId={siteId} />;
-    case "weather": return <WeatherTab v={v} siteId={siteId} />;
-    case "welfare": return <WelfareTab v={v} siteId={siteId} />;
     case "talks": return <TalksTab v={v} siteId={siteId} />;
     default: return <TodayTab v={v} siteId={siteId} go={go} />;
   }

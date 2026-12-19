@@ -1,5 +1,5 @@
-// Job search: real job posts from firms, saved searches, travel time, the short-notice board,
-// quick hire (offer, accept, induction, gate pass) and payment reputation for firms.
+// Job search: real job posts from firms, saved searches, the short-notice board
+// and quick hire (offer, accept, induction, gate pass).
 // Pure functions so the web app and the future Expo app share the same rules.
 import { distanceMiles } from "./sites.ts";
 
@@ -95,34 +95,6 @@ export function missingTickets(needed: string[], held: string[]): string[] {
   });
 }
 
-/* ---------- Travel time ---------- */
-
-export type TravelMode = "car" | "transit";
-
-/**
- * Rough door-to-door minutes. Roads wind, so road miles are taken as 1.3x the straight line, and average speed
- * rises with distance (town traffic for short trips, A roads and motorways for long ones). Public transport adds
- * a walk and wait at each end and runs slower. Good enough to filter by; the directions link gives the real time.
- */
-export function travelMinutes(from: { lat: number; lng: number }, to: { lat: number; lng: number }, mode: TravelMode, station?: { walkMinutes: number } | null): number {
-  const straight = distanceMiles(from, to);
-  if (mode === "car") {
-    const road = straight * 1.3;
-    const mph = road < 3 ? 14 : road < 10 ? 22 : road < 25 ? 32 : 45;
-    return Math.round(5 + (road / mph) * 60);
-  }
-  const track = straight * 1.25;
-  const mph = track < 5 ? 10 : track < 20 ? 18 : track < 60 ? 30 : 45;
-  const walkAtSite = station ? station.walkMinutes : 12;
-  return Math.round(10 + walkAtSite + (track / mph) * 60);
-}
-
-export function describeMinutes(min: number): string {
-  if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60), m = min % 60;
-  return m ? `${h} hr ${m} min` : `${h} hr`;
-}
-
 /* ---------- Saved searches ---------- */
 
 export interface SavedSearch {
@@ -131,9 +103,6 @@ export interface SavedSearch {
   trade: string;
   centre: { lat: number; lng: number; label: string };
   radiusMiles: number | null;
-  /** Instead of miles: at most this many minutes away by `mode`. */
-  maxMinutes: number | null;
-  mode: TravelMode;
   minDayRate: number;
   shortNoticeOnly: boolean;
   alerts: boolean;
@@ -143,10 +112,9 @@ export interface SavedSearch {
 }
 
 /** "Electrician, 15 miles of M1, £200+ a day". */
-export function describeSearch(s: Pick<SavedSearch, "trade" | "centre" | "radiusMiles" | "maxMinutes" | "mode" | "minDayRate" | "shortNoticeOnly">): string {
+export function describeSearch(s: Pick<SavedSearch, "trade" | "centre" | "radiusMiles" | "minDayRate" | "shortNoticeOnly">): string {
   const parts = [s.trade || "Any trade"];
-  if (s.maxMinutes) parts.push(`${s.maxMinutes} min by ${s.mode === "car" ? "car" : "public transport"} from ${s.centre.label}`);
-  else parts.push(s.radiusMiles ? `${s.radiusMiles} miles of ${s.centre.label}` : `near ${s.centre.label}`);
+  parts.push(s.radiusMiles ? `${s.radiusMiles} miles of ${s.centre.label}` : `near ${s.centre.label}`);
   if (s.minDayRate) parts.push(`£${s.minDayRate}+ a day`);
   if (s.shortNoticeOnly) parts.push("short notice only");
   return parts.join(", ");
@@ -157,7 +125,6 @@ export function matchesSearch(job: JobPost, s: SavedSearch, now: Date = new Date
   if (s.trade && job.trade !== s.trade) return false;
   if (job.dayRate < s.minDayRate) return false;
   if (s.shortNoticeOnly && !isUrgent(job, now)) return false;
-  if (s.maxMinutes) return travelMinutes(s.centre, job, s.mode, job.station) <= s.maxMinutes;
   if (s.radiusMiles) return distanceMiles(s.centre, job) <= s.radiusMiles;
   return true;
 }
@@ -250,66 +217,6 @@ export function passValidity(job: Pick<JobPost, "startDate" | "weeks">): { from:
   const start = new Date(`${job.startDate}T00:00:00`);
   const end = new Date(start.getTime() + Math.max(1, job.weeks * 7 - 1) * DAY);
   return { from: job.startDate, to: isoDate(end) };
-}
-
-/* ---------- Payment reputation ---------- */
-
-/** How a firm paid for a job. Only operatives with confirmed time on a firm's site can rate it. */
-export type PaidWhen = "on-time" | "late" | "very-late" | "not-paid";
-
-export const PAID_LABELS: Record<PaidWhen, string> = {
-  "on-time": "Paid on time",
-  late: "Up to 2 weeks late",
-  "very-late": "More than 2 weeks late",
-  "not-paid": "Still not paid",
-};
-
-export interface PayRating {
-  id: string;
-  firmId: string;
-  paid: PaidWhen;
-  /** Would the operative work for them again. */
-  again: boolean;
-  at: string; // ISO time
-  /** Backed by Intrades timesheets on that firm's site. */
-  verified: boolean;
-}
-
-export interface PayReputation {
-  count: number;
-  onTimePercent: number;
-  againPercent: number;
-  notPaid: number;
-  /** 0 to 5, one decimal. */
-  score: number;
-  badge: "pays-on-time" | "mostly-on-time" | "often-late" | "too-few";
-  label: string;
-}
-
-const POINTS: Record<PaidWhen, number> = { "on-time": 5, late: 3, "very-late": 1, "not-paid": 0 };
-
-/** Ratings from the last 18 months, verified ones only, summed up into a badge. Fewer than 3 ratings shows no verdict. */
-export function payReputation(ratings: PayRating[], now: Date = new Date()): PayReputation {
-  const recent = ratings.filter((r) => r.verified && now.getTime() - Date.parse(r.at) <= 548 * DAY);
-  const count = recent.length;
-  if (!count) return { count, onTimePercent: 0, againPercent: 0, notPaid: 0, score: 0, badge: "too-few", label: "No pay ratings yet" };
-  const onTime = recent.filter((r) => r.paid === "on-time").length;
-  const pct = Math.round((onTime / count) * 100);
-  const score = Math.round((recent.reduce((a, r) => a + POINTS[r.paid], 0) / count) * 10) / 10;
-  const notPaid = recent.filter((r) => r.paid === "not-paid").length;
-  const againPercent = Math.round((recent.filter((r) => r.again).length / count) * 100);
-  let badge: PayReputation["badge"] = "too-few";
-  if (count >= 3) badge = pct >= 85 && notPaid === 0 ? "pays-on-time" : pct >= 60 ? "mostly-on-time" : "often-late";
-  const label = { "pays-on-time": "Pays on time", "mostly-on-time": "Mostly pays on time", "often-late": "Often pays late", "too-few": `${count} pay rating${count === 1 ? "" : "s"} so far` }[badge];
-  return { count, onTimePercent: pct, againPercent, notPaid, score, badge, label };
-}
-
-/** An operative can rate a firm once they have confirmed time on one of its sites, at most once per firm every 30 days. */
-export function canRateFirm(firmId: string, workedFor: string[], mine: Pick<PayRating, "firmId" | "at">[], now: Date = new Date()): { ok: boolean; reason: string } {
-  if (!workedFor.includes(firmId)) return { ok: false, reason: "You can rate a firm once you have worked on one of its sites through Intrades." };
-  const last = mine.filter((r) => r.firmId === firmId).sort((a, b) => b.at.localeCompare(a.at))[0];
-  if (last && now.getTime() - Date.parse(last.at) < 30 * DAY) return { ok: false, reason: "You rated this firm in the last 30 days." };
-  return { ok: true, reason: "" };
 }
 
 /** Turn-up record that firms see on applicants: shifts kept against shifts booked. */

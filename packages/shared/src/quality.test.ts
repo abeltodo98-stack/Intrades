@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  auditRating, auditScore, canCloseUp, checkDueState, enqueue, handoverReadiness, issueTrend, itpProgress, itpStatus, locationAndChildren,
+  auditRating, auditScore, canCloseUp, checkDueState, handoverReadiness, issueTrend, itpProgress, itpStatus, locationAndChildren,
   locationPath, locationsOverlap, nextDue, parseScan, permitClashes, permitState, qrUrl, riddorCheck, weekOf, weeklyStats,
   type ItpSignoff, type ItpStep, type SiteLocation,
 } from "./quality.ts";
@@ -123,11 +123,4 @@ test("weeks, trends and weekly stats", () => {
   assert.equal(w.nearMisses, 1);
   assert.equal(w.auditAvg, 85);
   assert.equal(w.talkReadRate, 80);
-});
-
-test("offline queue keeps order and skips duplicates", () => {
-  let q = enqueue([], { id: "b", at: "2026-12-18T10:00:00Z", text: "B" });
-  q = enqueue(q, { id: "a", at: "2026-12-18T09:00:00Z", text: "A" });
-  q = enqueue(q, { id: "a", at: "2026-12-18T09:00:00Z", text: "A" });
-  assert.deepEqual(q.map((x) => x.id), ["a", "b"]);
 });
