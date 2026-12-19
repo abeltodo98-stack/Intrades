@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  HIRE_STEPS, PARKING_LABELS, formatDate, gatePassBlockers, isUrgent, missingTickets, shortNoticeAccess, startLabel, stepIndex,
+  HIRE_STEPS, PARKING_LABELS, formatDate, gatePassBlockers, isUrgent, missingTickets, needsCscs, shortNoticeAccess, startLabel, stepIndex,
   type JobPost,
 } from "@intrades/shared";
 import { useDemo, activeRole } from "@/lib/store";
@@ -70,6 +70,7 @@ export function JobCard({ job, miles, href, onClick, selected }: { job: JobPost;
         <span>🅿 {PARKING_LABELS[job.parking].split(":")[0]}</span>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1">
+        {!needsCscs(job) && <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[11px] font-semibold text-sky-800">No CSCS needed</span>}
         {job.tickets.map((t) => <span key={t} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">{t}</span>)}
         {hire && <span className="ml-auto rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800">✓ {HIRE_STEPS[Math.max(0, stepIndex(hire.stage))].label}</span>}
       </div>
@@ -111,10 +112,12 @@ export function JobDetail({ job, from, onClose }: { job: JobPost; from: { lat: n
   const me = p && from ? { ...from, available: p.workStatus.state === "available-now" || !!p.availableFrom } : null;
   const access = job.shortNotice ? shortNoticeAccess(job, me) : null;
   const stage = hire ? liveStage(hire, inducted) : null;
-  const blockers = p ? gatePassBlockers({ cscsNumber: p.cscs?.number ?? "", cscsExpiry: p.cscs?.expiry ?? "", rightToWork: p.rightToWork.status, inducted, missingTickets: lacking }, job.startDate) : [];
+  const blockers = p ? gatePassBlockers({ cscsNumber: p.cscs?.number ?? "", cscsExpiry: p.cscs?.expiry ?? "", rightToWork: p.rightToWork.status, inducted, missingTickets: lacking.filter((t) => !/^cscs$/i.test(t)), needsCscs: needsCscs(job) }, job.startDate) : [];
+
+  const cardNeeded = needsCscs(job) && !p?.cscs?.number;
 
   function apply() {
-    const missing = p ? blockersFor(p) : ["Profile"];
+    const missing = p ? [...blockersFor(p), ...(cardNeeded ? ["CSCS card"] : [])] : ["Profile"];
     setTried(missing);
     if (!missing.length) {
       applyToJob(job);
@@ -156,12 +159,14 @@ export function JobDetail({ job, from, onClose }: { job: JobPost; from: { lat: n
         <section>
           <h3 className="text-sm font-semibold text-slate-500">Tickets needed</h3>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {!needsCscs(job) && <span className="chip border-sky-200 bg-sky-50 text-xs text-sky-800">No CSCS card needed</span>}
             {job.tickets.map((t) => {
               const miss = lacking.includes(t);
               return <span key={t} className={`chip text-xs ${miss ? "border-red-200 bg-red-50 text-red-700" : "border-green-200 bg-green-50 text-green-800"}`}>{miss ? "✕" : "✓"} {t}</span>;
             })}
           </div>
-          {lacking.length > 0 && <p className="mt-1 text-xs text-slate-500">You can still apply. Add the missing tickets to your profile before the gate pass can be issued.</p>}
+          {cardNeeded && <p className="mt-1 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">This job needs a CSCS card. <Link href="/profile/setup?step=cards" className="font-semibold underline">Add your card</Link> to apply, and every CSCS job will show for you.</p>}
+          {!cardNeeded && lacking.length > 0 && <p className="mt-1 text-xs text-slate-500">You can still apply. Add the missing tickets to your profile before the gate pass can be issued.</p>}
         </section>
 
         <section className="rounded-xl border border-slate-200 p-3 text-sm">

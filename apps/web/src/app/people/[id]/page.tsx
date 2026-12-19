@@ -6,7 +6,8 @@ import { sharedSites, mutualConnections, degree, endorsementCounts } from "@intr
 import { NavBar } from "@/components/NavBar";
 import { RequireAccount } from "@/components/RequireAccount";
 import { Avatar, ProBadge, PersonLine, fmtMonth, weeks } from "@/components/NetworkUI";
-import { useDemo } from "@/lib/store";
+import { useDemo, activeRole } from "@/lib/store";
+import { CredentialsCard, demoCredentials } from "@/components/Credentials";
 import { ME, member, company, useNetwork, graphOf, isConnected, isPending, canReach, sendRequest, askIntro, endorse, connectionsOf } from "@/lib/network";
 
 export default function PersonPage() {
@@ -89,6 +90,8 @@ function Person() {
           </form>
         )}
       </section>
+
+      <CredentialsCard c={demoCredentials({ id: m.id, trade: m.headline, cscsVerified: m.cscsVerified })} view={activeRole(s) === "tradesperson" ? "peer" : "firm"} name={m.name} />
 
       {shared.length > 0 && (
         <section className="card p-5">

@@ -43,6 +43,12 @@ Street imagery is often a few years old, so it can show the plot before building
 
 `/hub` gives each person their own slice: operatives (snags to fix with a photo, toolbox talks to sign, live permits), QC (fixes to check, ITPs and hold points, handover packs), H&S (permits to work, incidents with a RIDDOR check, anonymous concerns, scored audits, equipment, fire and first aid checks) and managers (open issues by subcontractor and zone, overdue items, trends, the weekly client report). Every floor, zone and room has a QR code (`/hub/print?doc=qr`); scanning it opens `/q/<code>` for that spot. Anonymous concerns live in H&S: operatives raise them with or without their name and keep a code to read replies; H&S and managers answer from the Concerns tab. The rules (permit clashes, hold points, RIDDOR deadlines, inspection intervals, handover readiness) are in `packages/shared/src/quality.ts` with tests.
 
+## Sign-up checks
+
+Everyone gives their right to work when they sign up: a Home Office share code and date of birth, or a British or Irish passport checked by digital ID. Everyone also gives their CSCS card (type, number, expiry), except operatives who pick **Cleaner with no CSCS card**. Those cleaners only see job posts that don't ask for a CSCS card, on the map and in every job list, until they add a card to their profile. Firms leave CSCS off a post to open it to them.
+
+Firms see the share code (with a link to the GOV.UK check), date of birth, CSCS card and every other ticket on a person's profile and on applicants to their posts; other operatives only see whether each check is done.
+
 ## Jobs
 
 `/jobs` is where operatives find real shifts, and the map shows them as green day-rate tags (red for short notice) on top of the site pins. Each post has the day rate, start date and time, duration, places left, tickets needed, parking and the nearest station.

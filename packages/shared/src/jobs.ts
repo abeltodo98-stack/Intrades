@@ -95,6 +95,16 @@ export function missingTickets(needed: string[], held: string[]): string[] {
   });
 }
 
+/** Whether a post needs a CSCS card. Cleaning posts can leave it out, so cleaners without a card can take them. */
+export function needsCscs(job: Pick<JobPost, "tickets">): boolean {
+  return job.tickets.some((t) => /^cscs\b/i.test(t.trim()));
+}
+
+/** The posts someone can see: without a CSCS card, only the ones that don't need one. */
+export function jobsForCard<T extends Pick<JobPost, "tickets">>(jobs: T[], hasCscs: boolean): T[] {
+  return hasCscs ? jobs : jobs.filter((j) => !needsCscs(j));
+}
+
 /* ---------- Saved searches ---------- */
 
 export interface SavedSearch {
@@ -189,12 +199,15 @@ export interface PassCheck {
   rightToWork: "not-provided" | "pending" | "verified";
   inducted: boolean;
   missingTickets: string[];
+  /** false when the job doesn't ask for a CSCS card (some cleaning jobs). Default true. */
+  needsCscs?: boolean;
 }
 
 /** What stops a gate pass being issued for the start date. Empty means the pass can be issued. */
 export function gatePassBlockers(c: PassCheck, startDate: string): string[] {
   const out: string[] = [];
-  if (!c.cscsNumber) out.push("Add your CSCS card");
+  if (c.needsCscs === false) { /* no card needed */ }
+  else if (!c.cscsNumber) out.push("Add your CSCS card");
   else if (c.cscsExpiry && c.cscsExpiry < startDate) out.push("Your CSCS card expires before the start date");
   if (c.rightToWork === "not-provided") out.push("Add your right to work");
   if (!c.inducted) out.push("Do the site induction");

@@ -6,7 +6,7 @@ import { TradePicker } from "@/components/TradePicker";
 import { RequireAccount } from "@/components/RequireAccount";
 import { PhotoInput } from "@/components/PhotoInput";
 import { Logo } from "@/components/Logo";
-import { useDemo, update, readImage, TICKET_SUGGESTIONS, type Profile, type Reference } from "@/lib/store";
+import { useDemo, update, readImage, formatShareCode, TICKET_SUGGESTIONS, type Profile, type Reference } from "@/lib/store";
 
 const STEPS = ["Photo", "Trades and skills", "Cards and tickets", "Right to work", "Work preferences", "Your work and references"];
 const today = () => new Date().toISOString().slice(0, 10);
@@ -19,7 +19,8 @@ export default function SetupPage() {
 function Setup() {
   const s = useDemo();
   const router = useRouter();
-  const [step, setStep] = useState(0);
+  // /profile/setup?step=cards opens straight on the cards (from "add your CSCS card" links).
+  const [step, setStep] = useState(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("step") === "cards" ? 2 : 0));
   const [p, setP] = useState<Profile>(s.profile!);
   const set = (patch: Partial<Profile>) => setP((prev) => ({ ...prev, ...patch }));
 
@@ -125,6 +126,9 @@ function Cards({ p, set }: { p: Profile; set: (patch: Partial<Profile>) => void 
     <div className="grid gap-6">
       <section className="grid gap-3">
         <h2 className="font-semibold">CSCS card</h2>
+        {p.operativeType === "cleaner-no-cscs" && !cscs.number && (
+          <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900">You signed up as a cleaner with no CSCS card, so you see cleaning jobs that don’t need one. Got a card now? Add it here and every job that needs a CSCS card shows up for you.</p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2"><label className="label" htmlFor="ctype">Card type</label>
             <select id="ctype" className="input" value={cscs.cardType} onChange={(e) => set({ cscs: { ...cscs, cardType: e.target.value } })}>
@@ -246,8 +250,13 @@ function RightToWork({ p, set }: { p: Profile; set: SetFn }) {
       </label>
       {r.method === "share-code" && (
         <div><label className="label" htmlFor="share">Right to work share code</label>
-          <input id="share" className="input uppercase" placeholder="e.g. W4X 7YZ 2AB" value={r.shareCode}
-            onChange={(e) => set({ rightToWork: { ...r, shareCode: e.target.value, status: e.target.value ? "pending" : "not-provided" } })} /></div>
+          <input id="share" className="input font-mono uppercase tracking-wider" placeholder="e.g. W4X 7YZ 2AB" value={r.shareCode}
+            onChange={(e) => { const shareCode = formatShareCode(e.target.value); set({ rightToWork: { ...r, shareCode, status: shareCode ? "pending" : "not-provided" } }); }} /></div>
+      )}
+      {r.method === "share-code" && (
+        <div className="max-w-52"><label className="label" htmlFor="dob">Date of birth</label>
+          <input id="dob" className="input" type="date" value={r.dateOfBirth} onChange={(e) => set({ rightToWork: { ...r, dateOfBirth: e.target.value } })} />
+          <p className="mt-1 text-xs text-slate-500">Firms need it with the share code to run the check.</p></div>
       )}
       {r.status === "verified" && <p className="text-sm font-medium text-green-700">✓ Right to work checked on {r.checkedAt}</p>}
       {r.status === "pending" && <p className="text-sm text-slate-600">Awaiting check. <DemoVerify onClick={() => set({ rightToWork: { ...r, status: "verified", checkedAt: today() } })} /></p>}

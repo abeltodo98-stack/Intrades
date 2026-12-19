@@ -71,3 +71,7 @@ test("leadFirm shortens joint awards", () => {
   assert.equal(leadFirm("E. Manton Limited,JG Construction Group Ltd - t/a DMR,ELEVATE HOMES LTD"), "E. Manton Limited and 2 other firms");
   assert.equal(leadFirm("Smith, Jones & Co"), "Smith and 1 other firm");
 });
+
+test("cleaners who signed up without a CSCS card can still apply", () => {
+  assert.deepEqual(applyBlockers({ photo: "data:", mainTrade: "Site cleaner", trades: ["Site cleaner"], cscsNumber: "", rightToWork: "pending", noCscsCleaner: true }), []);
+});

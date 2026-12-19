@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   firmSlug, jobOpen, isUrgent, startLabel, missingTickets, describeSearch, matchesSearch, searchResults,
-  shortNoticeAudience, shortNoticeAccess, gatePassBlockers, passCode, passValidity, reliability,
+  shortNoticeAudience, shortNoticeAccess, gatePassBlockers, needsCscs, jobsForCard, passCode, passValidity, reliability,
   type JobPost, type SavedSearch,
 } from "./jobs.ts";
 
@@ -85,4 +85,21 @@ test("gate pass needs a valid CSCS card, right to work, the induction and the ti
 
 test("reliability is the turn-up record firms see", () => {
   assert.deepEqual(reliability(12, 11), { percent: 92, label: "Turned up 11 of 12 booked shifts" });
+});
+
+test("cleaners without a CSCS card only see posts that don't need one", () => {
+  const withCard = job({ id: "a", tickets: ["CSCS", "IPAF"] });
+  const noCard = job({ id: "b", tickets: [] });
+  const lower = job({ id: "c", tickets: ["cscs"] });
+  assert.equal(needsCscs(withCard), true);
+  assert.equal(needsCscs(noCard), false);
+  assert.equal(needsCscs(lower), true);
+  assert.deepEqual(jobsForCard([withCard, noCard, lower], false).map((j) => j.id), ["b"]);
+  assert.deepEqual(jobsForCard([withCard, noCard, lower], true).map((j) => j.id), ["a", "b", "c"]);
+});
+
+test("a job that doesn't need CSCS issues a gate pass without a card", () => {
+  const c = { cscsNumber: "", cscsExpiry: "", rightToWork: "verified" as const, inducted: true, missingTickets: [], needsCscs: false };
+  assert.deepEqual(gatePassBlockers(c, "2026-12-20"), []);
+  assert.deepEqual(gatePassBlockers({ ...c, needsCscs: true }, "2026-12-20"), ["Add your CSCS card"]);
 });

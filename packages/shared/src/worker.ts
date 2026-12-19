@@ -21,6 +21,8 @@ export interface ApplyProfile {
   trades: string[];
   cscsNumber: string;
   rightToWork: "not-provided" | "pending" | "verified";
+  /** Cleaners who signed up without a CSCS card: they only apply for work that doesn't need one. */
+  noCscsCleaner?: boolean;
 }
 
 /** What has to be on a profile before one tap can send it. Empty means ready. */
@@ -28,7 +30,7 @@ export function applyBlockers(p: ApplyProfile): string[] {
   const missing: string[] = [];
   if (!p.photo) missing.push("Photo");
   if (!p.mainTrade) missing.push("Main trade");
-  if (!p.cscsNumber) missing.push("CSCS card");
+  if (!p.cscsNumber && !p.noCscsCleaner) missing.push("CSCS card");
   if (p.rightToWork === "not-provided") missing.push("Right to work");
   return missing;
 }

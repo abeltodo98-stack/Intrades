@@ -1,5 +1,6 @@
 "use client";
 import { Suspense, useState } from "react";
+import { CredentialsCard, demoCredentials } from "@/components/Credentials";
 import { useSearchParams } from "next/navigation";
 import {
   PARKING_LABELS, TRADE_GROUPS, firmSlug, isoDate, passCode, reliability, shortNoticeAudience, startLabel, FIRST_DIBS_MILES, FIRST_DIBS_MINUTES,
@@ -98,7 +99,8 @@ function Post() {
           <div className="mt-1 flex flex-wrap gap-1.5">{TICKETS.map((t) => {
             const on = tickets.includes(t);
             return <button key={t} type="button" onClick={() => setTickets(on ? tickets.filter((x) => x !== t) : [...tickets, t])} className={`chip text-xs ${on ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300"}`}>{t}</button>;
-          })}</div></div>
+          })}</div>
+          <p className="mt-1 text-xs text-slate-500">{tickets.includes("CSCS") ? "Cleaning job that doesn't need a CSCS card? Untick CSCS so cleaners without a card can see it." : "No CSCS card needed: cleaners without a card will see this job too."}</p></div>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block"><span className="font-semibold">Parking</span>
             <select className="input mt-1" value={parking} onChange={(e) => setParking(e.target.value as Parking)}>
@@ -121,6 +123,7 @@ function Post() {
 
 function PostCard({ job }: { job: JobPost }) {
   const st = useJobsState();
+  const [open, setOpen] = useState<string | null>(null);
   const apps = st.applicants.filter((a) => a.postId === job.id);
   return (
     <section className="card p-4 text-sm">
@@ -151,6 +154,9 @@ function PostCard({ job }: { job: JobPost }) {
                 </div>
               </div>
               {a.stage !== "applied" && <div className="mt-2"><HireSteps stage={a.stage} /></div>}
+              <button type="button" className="mt-2 text-xs font-semibold text-slate-600 underline" onClick={() => setOpen(open === a.id ? null : a.id)}>
+                {open === a.id ? "Hide" : "🪪 Right to work and cards"}</button>
+              {open === a.id && <div className="mt-2 rounded-lg bg-slate-50 p-3"><CredentialsCard compact c={demoCredentials({ id: a.id, trade: a.trade, cscsColour: a.cscs })} view="firm" name={a.name} /></div>}
             </li>
           );
         })}
