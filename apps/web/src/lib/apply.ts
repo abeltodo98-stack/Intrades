@@ -1,9 +1,9 @@
 "use client";
 import { applyBlockers, leadFirm, tradeForSite, type Site } from "@intrades/shared";
-import { update, historyStats, type Profile, type Application } from "./store";
+import { update, historyStats, isNoCscsCleaner, type Profile, type Application } from "./store";
 
 export function blockersFor(p: Profile): string[] {
-  return applyBlockers({ photo: p.photo, mainTrade: p.mainTrade, trades: p.trades, cscsNumber: p.cscs?.number ?? "", rightToWork: p.rightToWork.status });
+  return applyBlockers({ photo: p.photo, mainTrade: p.mainTrade, trades: p.trades, cscsNumber: p.cscs?.number ?? "", rightToWork: p.rightToWork.status, noCscsCleaner: isNoCscsCleaner(p) });
 }
 
 const tick = (ok: boolean) => (ok ? "✓ verified" : "awaiting check");
@@ -15,7 +15,7 @@ export function sharedSummary(p: Profile, trade: string): string[] {
   const tickets = [p.ipaf?.palNumber && "IPAF", ...p.otherTickets.map((t) => t.name)].filter(Boolean);
   return [
     `${p.fullName}, ${trade}${level ? ` (self-rated ${level}/5)` : ""}${p.yearsExperience != null ? `, ${p.yearsExperience} years` : ""}`,
-    `CSCS ${p.cscs?.cardType.split(" ")[0] ?? ""} card, ${tick(p.cscs?.status === "verified")}`,
+    p.cscs?.number ? `CSCS ${p.cscs.cardType.split(" ")[0]} card, ${tick(p.cscs.status === "verified")}` : "Cleaner, no CSCS card",
     `Right to work, ${tick(p.rightToWork.status === "verified")}`,
     tickets.length ? `Tickets: ${tickets.join(", ")}` : "",
     stats.sites ? `${stats.sites} confirmed sites, ${stats.totalWeeks} weeks on site` : "",

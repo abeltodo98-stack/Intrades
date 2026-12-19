@@ -13,7 +13,7 @@ export default function JobPage() {
 
 function View() {
   const { id } = useParams<{ id: string }>();
-  const { jobs } = useJobs();
+  const { jobs } = useJobs({ all: true });
   const st = useJobsState();
   const [f] = useJobFilters();
   // A job the operative was hired on still opens after the post closes.

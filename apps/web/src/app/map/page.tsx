@@ -9,7 +9,7 @@ import { RequireAccount } from "@/components/RequireAccount";
 import { SiteDetail } from "@/components/SiteDetail";
 import { MapLegend, PinIcon } from "@/components/MapLegend";
 import { CATEGORY_COLOURS, GROUP_COLOURS, type Highlight } from "@/lib/pins";
-import { useDemo, isPremium } from "@/lib/store";
+import { useDemo, isPremium, activeRole } from "@/lib/store";
 import { lookupPostcode, currentPosition, type Place } from "@/lib/geo";
 import { useJobs } from "@/lib/jobs";
 import { JobCard, JobDetail } from "@/components/JobsUI";
@@ -49,7 +49,9 @@ function Finder() {
   const [restored, setRestored] = useState(false);
   const [showJobs, setShowJobs] = useState(true);
   const [selectedJob, setSelectedJob] = useState<string | null>(null);
-  const { jobs } = useJobs();
+  const { jobs, hiddenForCscs } = useJobs();
+  // Cleaners without a CSCS card: only cleaning sites and sites with a job they can take, never site work that needs a card.
+  const cardless = activeRole(s) === "tradesperson" && !s.profile?.cscs?.number;
 
   // Restore the last filters and area once, then save every change.
   useEffect(() => {
@@ -81,7 +83,8 @@ function Finder() {
     fetch("/data/sites.json").then((r) => r.json()).then((d) => setAll(d.sites)).catch(() => setLoadError("Couldn't load sites."));
   }, []);
 
-  const live = useMemo(() => all.filter((x) => timeLeft(x).status !== "finished"), [all]);
+  const openToMe = useMemo(() => (cardless && jobs ? new Set(jobs.filter((j) => jobOpen(j) && j.siteId).map((j) => j.siteId!)) : null), [cardless, jobs]);
+  const live = useMemo(() => all.filter((x) => timeLeft(x).status !== "finished" && (!openToMe || x.category === "cleaning" || openToMe.has(x.id))), [all, openToMe]);
   const results = useMemo(
     () => filterSites(live, { centre: place, radiusMiles: place ? radius : null, categories: cats, longRunwayOnly: premium && longOnly, trades, tags }),
     [live, place, radius, cats, longOnly, premium, trades, tags],
@@ -156,6 +159,11 @@ function Finder() {
         <p className="text-[13px] text-slate-500">
           {loadError || msg || (all.length === 0 ? "Loading sites…" : <><b>{results.length.toLocaleString("en-GB")}</b> active sites{showJobs && <> and <b className="text-green-700">{shownJobs.length}</b> job posts</>} {place ? (radius != null ? `within ${radius} miles of ${place.label}` : `sorted by distance from ${place.label}`) : "across the UK"}</>)}
         </p>
+        {cardless && (
+          <p className="rounded-lg bg-sky-50 px-3 py-2 text-[13px] text-sky-900">
+            🧽 Showing cleaning work that doesn’t need a CSCS card{hiddenForCscs ? ` (${hiddenForCscs.toLocaleString("en-GB")} jobs need one)` : ""}. <Link href="/profile/setup?step=cards" className="font-semibold underline">Add a CSCS card</Link> to see every site.
+          </p>
+        )}
       </div>
 
       {panel && (

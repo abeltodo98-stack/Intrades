@@ -5,11 +5,11 @@
 // to show. In the real build, firms post these and they live in Postgres.
 import { useMemo, useSyncExternalStore } from "react";
 import {
-  TRADE_GROUPS, firmSlug, isLikelyHiring, isoDate, likelyTrades, timeLeft, distanceMiles, matchesSearch, searchResults,
+  TRADE_GROUPS, firmSlug, jobsForCard, isLikelyHiring, isoDate, likelyTrades, timeLeft, distanceMiles, matchesSearch, searchResults,
   type JobPost, type HireStage, type Parking, type SavedSearch, type Site,
 } from "@intrades/shared";
 import { useSites } from "./sites";
-import { update as updateDemo, type DemoState } from "./store";
+import { update as updateDemo, useDemo, seesCscsJobs, type DemoState } from "./store";
 
 /** The operative's side of a quick hire. The job is copied so the hire still shows if the post is taken down. */
 export interface Hire {
@@ -92,7 +92,11 @@ const GROUP_RATE: Record<string, number> = {
 };
 const rateFor = (trade: string) => GROUP_RATE[TRADE_GROUPS.find((g) => g.trades.includes(trade))?.group ?? ""] ?? 180;
 
-function ticketsFor(trade: string, h: number): string[] {
+const CLEANER = /cleaner/i;
+
+function ticketsFor(trade: string, h: number, site: Site): string[] {
+  // Office, school and handover cleaning contracts don't need a CSCS card, and nor do some end-of-build cleans.
+  if (CLEANER.test(trade) && (site.category === "cleaning" || h % 2 === 0)) return h % 5 === 0 ? ["Manual handling"] : [];
   const t = ["CSCS"];
   if (/Electric|Fire alarm|Data|Cable/.test(trade)) t.push("ECS card");
   if (/operator|driver|Slinger|Crane/i.test(trade) && !/Traffic/.test(trade)) t.push("CPCS");
@@ -133,9 +137,12 @@ export function seedJobs(sites: Site[], now: Date = new Date()): JobPost[] {
     if (!trades.length) continue;
     const firm = (site.contractor || site.client).split(/\s*,\s*(?=[A-Z])/)[0].trim();
     const posts = h % 4 === 0 ? 2 : 1;
-    for (let i = 0; i < posts; i++) {
+    // Some sites also want a cleaner for end-of-build and handover cleans, which don't need a CSCS card.
+    const cleanPost = trades.some((t) => CLEANER.test(t)) && h % 2 === 1;
+    for (let i = 0; i < posts + (cleanPost ? 1 : 0); i++) {
       const hh = hash(`${site.id}:${i}`);
-      const trade = trades[hh % trades.length];
+      const extraClean = i === posts;
+      const trade = extraClean ? (hh % 2 ? "Builders' cleaner" : "Site cleaner") : trades[hh % trades.length];
       const shortNotice = hh % 5 === 0;
       const start = new Date(today.getTime() + (shortNotice ? 1 : 3 + (hh % 38)) * 86_400_000);
       const headcount = 1 + (hh % 4);
@@ -145,9 +152,9 @@ export function seedJobs(sites: Site[], now: Date = new Date()): JobPost[] {
         trade, title: shortNotice ? `${headcount > 1 ? `${headcount} × ` : ""}${trade}, start tomorrow` : trade,
         dayRate: rateFor(trade) + ((hh >>> 3) % 7) * 10 - 20 + (shortNotice ? 20 : 0),
         startDate: isoDate(start), startTime: hh % 2 ? "07:00" : "07:30", weeks: shortNotice ? 1 + (hh % 3) : 2 + (hh % 20),
-        headcount, filled: Math.min(headcount - 1, (hh >>> 5) % 2), tickets: ticketsFor(trade, hh), parking: pk.parking, parkingNote: pk.note, station: pk.station,
+        headcount, filled: Math.min(headcount - 1, (hh >>> 5) % 2), tickets: extraClean ? [] : ticketsFor(trade, hh, site), parking: pk.parking, parkingNote: pk.note, station: pk.station,
         shortNotice, postedAt: new Date(now.getTime() - (shortNotice ? (hh % 150) : 60 * (2 + (hh % 120))) * 60_000).toISOString(),
-        note: shortNotice ? "Cover needed after a no-show. Paid weekly, CIS." : "Paid weekly by bank transfer. CIS or PAYE.",
+        note: extraClean ? "End-of-build clean in finished areas, away from live work. No CSCS card needed. Paid weekly." : shortNotice ? "Cover needed after a no-show. Paid weekly, CIS." : "Paid weekly by bank transfer. CIS or PAYE.",
       });
     }
   }
@@ -162,16 +169,23 @@ function seededToday(sites: Site[]): JobPost[] {
 }
 
 /** Every open job post: seeded ones on the public sites plus the ones firms posted in this browser. */
-export function useJobs(): { jobs: JobPost[] | null; sites: Site[] | null } {
+/**
+ * Operatives without a CSCS card (cleaners who signed up without one) only get the posts that don't need a card,
+ * on the map and in every list. `all` skips that, for a direct link to one post.
+ */
+export function useJobs(opts: { all?: boolean } = {}): { jobs: JobPost[] | null; sites: Site[] | null; hiddenForCscs: number } {
   const sites = useSites();
   const st = useJobsState();
-  const jobs = useMemo(() => {
+  const demo = useDemo();
+  const withCard = opts.all || seesCscsJobs(demo);
+  const every = useMemo(() => {
     if (!sites) return null;
     const base = seededToday(sites);
     const filled = new Map(st.hires.filter((h) => h.stage === "accepted" || h.stage === "pass").map((h) => [h.jobId, 1]));
     return [...st.posted, ...base].map((j) => (filled.has(j.id) ? { ...j, filled: Math.min(j.headcount, j.filled + 1) } : j));
   }, [sites, st.posted, st.hires]);
-  return { jobs, sites };
+  const jobs = useMemo(() => (every ? jobsForCard(every, withCard) : null), [every, withCard]);
+  return { jobs, sites, hiddenForCscs: every && jobs ? every.length - jobs.length : 0 };
 }
 
 /* ---------- Saved searches ---------- */

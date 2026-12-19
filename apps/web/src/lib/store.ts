@@ -43,11 +43,21 @@ export interface WorkHistoryEntry {
   days?: number;
 }
 
+export type OperativeType = "construction" | "cleaner-cscs" | "cleaner-no-cscs";
+
+export const OPERATIVE_TYPES: { id: OperativeType; title: string; text: string }[] = [
+  { id: "construction", title: "Construction operative", text: "Trades, labourers and site staff" },
+  { id: "cleaner-cscs", title: "Cleaner with CSCS card", text: "Builders' and site cleaning on live sites" },
+  { id: "cleaner-no-cscs", title: "Cleaner with no CSCS card", text: "Cleaning jobs that don't need a card. Add one later for site work" },
+];
+
 export interface Profile {
   fullName: string;
   email: string;
   phone: string;
   role: "tradesperson" | "contractor" | "main-contractor";
+  /** Operatives only: cleaners pick whether they hold a CSCS card. Without one they only see jobs that don't need it. */
+  operativeType: OperativeType;
   photo: string | null; // data URL
   photoSource: "selfie" | "cscs" | null;
   trades: string[];
@@ -57,7 +67,7 @@ export interface Profile {
   yearsExperience: number | null;
   cscs: { cardType: string; number: string; expiry: string; front: string | null; back: string | null; status: "pending" | "verified"; checkedAt: string } | null;
   ipaf: { palNumber: string; categories: string[]; expiry: string; photo: string | null; status: "pending" | "verified"; checkedAt: string } | null;
-  rightToWork: { method: "" | "digital-id" | "share-code"; shareCode: string; status: "not-provided" | "pending" | "verified"; checkedAt: string };
+  rightToWork: { method: "" | "digital-id" | "share-code"; shareCode: string; /** Firms need it with the share code for the Home Office check. */ dateOfBirth: string; status: "not-provided" | "pending" | "verified"; checkedAt: string };
   otherTickets: Ticket[];
   cisStatus: "" | "gross" | "net" | "paye";
   availableFrom: string;
@@ -189,8 +199,8 @@ export async function hash(text: string): Promise<string> {
 
 export function emptyProfile(fullName: string, email: string, role: Profile["role"]): Profile {
   return {
-    fullName, email, phone: "", role, photo: null, photoSource: null, trades: [], mainTrade: "", tradeLevels: {}, yearsExperience: null,
-    cscs: null, ipaf: null, rightToWork: { method: "", shareCode: "", status: "not-provided", checkedAt: "" }, otherTickets: [],
+    fullName, email, phone: "", role, operativeType: "construction", photo: null, photoSource: null, trades: [], mainTrade: "", tradeLevels: {}, yearsExperience: null,
+    cscs: null, ipaf: null, rightToWork: { method: "", shareCode: "", dateOfBirth: "", status: "not-provided", checkedAt: "" }, otherTickets: [],
     cisStatus: "", availableFrom: "", workStatus: { state: "", site: "", until: "" }, postcode: "", travelMiles: 25, ownTools: false, ownTransport: false, ownVan: false,
     drivingLicence: "", dayRate: "", showDayRate: false, languages: [{ name: "English", level: "fluent" }], workPhotos: [], references: [], history: [],
   };
@@ -205,7 +215,7 @@ function normalizeProfile(raw: any): Profile {
   if (p.ipaf) p.ipaf = { ...p.ipaf, status: fix(p.ipaf.status), checkedAt: p.ipaf.checkedAt ?? "" };
   const rtw = raw.rightToWork ?? {};
   p.rightToWork = {
-    method: rtw.method ?? (rtw.shareCode ? "share-code" : ""), shareCode: rtw.shareCode ?? "", checkedAt: rtw.checkedAt ?? "",
+    method: rtw.method ?? (rtw.shareCode ? "share-code" : ""), shareCode: rtw.shareCode ?? "", dateOfBirth: rtw.dateOfBirth ?? "", checkedAt: rtw.checkedAt ?? "",
     status: rtw.status === "verified" ? "verified" : rtw.status === "not-provided" || !rtw.status ? "not-provided" : "pending",
   };
   p.otherTickets = (raw.otherTickets ?? []).map((t: Partial<Ticket>) => ({ photo: null, status: "self-declared", ...t }));
@@ -213,6 +223,7 @@ function normalizeProfile(raw: any): Profile {
   if (typeof raw.languages === "string")
     p.languages = raw.languages.split(",").map((n: string) => n.trim()).filter(Boolean).map((name: string) => ({ name, level: "fluent" as const }));
   p.tradeLevels = p.tradeLevels ?? {};
+  if (p.operativeType === "cleaner-no-cscs" && p.cscs?.number) p.operativeType = "cleaner-cscs";
   if (p.mainTrade && !p.trades.includes(p.mainTrade)) p.mainTrade = "";
   if (!p.mainTrade && p.trades.length) p.mainTrade = p.trades[0];
   return p;
@@ -270,7 +281,7 @@ export function profileStrength(p: Profile | null): { percent: number; missing: 
   const checks: [boolean, string][] = [
     [!!p.photo, "Photo"],
     [p.trades.length > 0 && !!p.mainTrade, "Main trade"],
-    [!!p.cscs?.number, "CSCS card"],
+    [!!p.cscs?.number || isNoCscsCleaner(p), "CSCS card"],
     [p.rightToWork.status !== "not-provided", "Right to work"],
     [p.otherTickets.length > 0 || !!p.ipaf?.palNumber, "Tickets"],
     [!!p.postcode, "Home postcode"],
@@ -281,6 +292,30 @@ export function profileStrength(p: Profile | null): { percent: number; missing: 
   ];
   const done = checks.filter(([ok]) => ok).length;
   return { percent: Math.round((done / checks.length) * 100), missing: checks.filter(([ok]) => !ok).map(([, n]) => n) };
+}
+
+/** A cleaner who signed up without a CSCS card and hasn't added one since. */
+export function isNoCscsCleaner(p: Profile | null): boolean {
+  return !!p && p.operativeType === "cleaner-no-cscs" && !p.cscs?.number;
+}
+
+/**
+ * Whether job posts that need a CSCS card are shown. Operatives without a card see only the jobs that don't need one;
+ * firms see everything.
+ */
+export function seesCscsJobs(s: DemoState): boolean {
+  if (activeRole(s) !== "tradesperson") return true;
+  return !!s.profile?.cscs?.number;
+}
+
+/** UK right to work share codes: 9 letters and numbers, shown as three groups (e.g. W4X 7YZ 2AB). */
+export function validShareCode(code: string): boolean {
+  return /^[A-Z0-9]{9}$/.test(code.replace(/\s+/g, "").toUpperCase());
+}
+
+export function formatShareCode(code: string): string {
+  const c = code.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 9);
+  return c.replace(/(.{3})(?=.)/g, "$1 ");
 }
 
 export function daysUntil(date: string, today = new Date()): number {

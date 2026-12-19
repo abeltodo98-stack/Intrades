@@ -15,7 +15,7 @@ export default function JobsPage() {
 
 function Board() {
   const s = useDemo();
-  const { jobs } = useJobs();
+  const { jobs, hiddenForCscs } = useJobs();
   const st = useJobsState();
   const [f, set] = useJobFilters();
   const [saved, setSaved] = useState(false);
@@ -52,6 +52,9 @@ function Board() {
             )}
           </div>
         </div>
+        {hiddenForCscs > 0 && (
+          <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">🧽 Showing jobs that don’t need a CSCS card. {hiddenForCscs.toLocaleString("en-GB")} more need one. <Link href="/profile/setup?step=cards" className="font-semibold underline">Add a CSCS card</Link> to see them.</p>
+        )}
         {saved && <p className="text-xs text-slate-500">Saved: {draft && describeSearch(draft)}. We’ll alert you when a new match is posted. <Link href="/jobs/saved" className="underline">Manage saved searches</Link></p>}
       </section>
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

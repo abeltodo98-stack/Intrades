@@ -6,9 +6,10 @@ import { AccountSwitch } from "@/components/AccountSwitch";
 import { resetTeam } from "@/lib/team";
 import { resetQuality } from "@/lib/quality";
 import { RequireAccount } from "@/components/RequireAccount";
+import { CredentialsCard, credentialsOf } from "@/components/Credentials";
 import { endorsementCounts } from "@intrades/shared";
 import { useNetwork, member, resetNetwork, ME } from "@/lib/network";
-import { useDemo, profileStrength, reset, isPremium, update, expiryAlerts, historyStats, demoHistory, type CheckStatus, type Profile } from "@/lib/store";
+import { useDemo, profileStrength, reset, isPremium, update, expiryAlerts, historyStats, isNoCscsCleaner, demoHistory, type CheckStatus, type Profile } from "@/lib/store";
 
 export default function ProfilePage() {
   return <RequireAccount><NavBar /><ProfileView /></RequireAccount>;
@@ -58,40 +59,11 @@ function ProfileView() {
 
       <ExpiryAlerts p={p} />
 
-      <section className="card p-5">
-        <h2 className="mb-3 font-bold">Cards and checks</h2>
-        <ul className="space-y-3">
-          <li className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              {p.cscs?.front ? <img src={p.cscs.front} alt="CSCS card" className="h-12 w-20 rounded object-cover" /> : <div className="h-12 w-20 rounded bg-slate-100" />}
-              <div><div className="font-semibold">CSCS card</div><div className="text-sm text-slate-500">{p.cscs?.number ? `${p.cscs.cardType} · ${p.cscs.number}${p.cscs.expiry ? ` · expires ${p.cscs.expiry}` : ""}` : "Not added"}</div></div>
-            </div>
-            <Badge status={p.cscs?.number ? p.cscs.status : "not-provided"} />
-          </li>
-          <li className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              {p.ipaf?.photo ? <img src={p.ipaf.photo} alt="IPAF card" className="h-12 w-20 rounded object-cover" /> : <div className="h-12 w-20 rounded bg-slate-100" />}
-              <div><div className="font-semibold">IPAF PAL card</div><div className="text-sm text-slate-500">{p.ipaf?.palNumber ? `${p.ipaf.palNumber} · ${p.ipaf.categories.join(", ") || "no categories"}` : "Not added"}</div></div>
-            </div>
-            <Badge status={p.ipaf?.palNumber ? p.ipaf.status : "not-provided"} />
-          </li>
-          <li className="flex items-center justify-between gap-3">
-            <div><div className="font-semibold">Right to work in the UK</div><div className="text-sm text-slate-500">{
-              p.rightToWork.status === "not-provided" ? "Not added"
-                : `${p.rightToWork.method === "digital-id" ? "Digital ID check" : "Home Office share code"}${p.rightToWork.checkedAt ? ` · checked ${p.rightToWork.checkedAt}` : ""}`}</div></div>
-            <Badge status={p.rightToWork.status} />
-          </li>
-          {p.otherTickets.map((t, i) => (
-            <li key={i} className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-              {t.photo ? <img src={t.photo} alt={`${t.name} card`} className="h-12 w-20 rounded object-cover" /> : <div className="h-12 w-20 rounded bg-slate-100" />}
-              <div><div className="font-semibold">{t.name}</div><div className="text-sm text-slate-500">{[t.number, t.expiry && `expires ${t.expiry}`].filter(Boolean).join(" · ")}</div></div>
-              </div>
-              <Badge status={t.status} />
-            </li>
-          ))}
-        </ul>
-      </section>
+      <CredentialsCard c={credentialsOf(p)} view="own" />
+      <div className="-mt-2 flex flex-wrap gap-3 px-1 text-sm">
+        <Link href="/profile/setup?step=cards" className="font-semibold text-amber-700 underline">{isNoCscsCleaner(p) ? "Add a CSCS card" : "Update cards and tickets"}</Link>
+        {isNoCscsCleaner(p) && <span className="text-slate-500">Adding one shows every job that needs a CSCS card.</span>}
+      </div>
 
       <Skills p={p} />
       <WorkHistory p={p} />
